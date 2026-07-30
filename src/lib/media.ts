@@ -15,6 +15,7 @@ export async function uploadMedia(file: File, folder: string) {
 
 export async function signedUrl(path: string | null | undefined, ttl = 3600) {
   if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, ttl);
   if (error) return null;
   return data.signedUrl;
@@ -22,5 +23,6 @@ export async function signedUrl(path: string | null | undefined, ttl = 3600) {
 
 export async function removeMedia(path: string | null | undefined) {
   if (!path) return;
+  if (/^https?:\/\//i.test(path)) return;
   await supabase.storage.from(BUCKET).remove([path]);
 }
