@@ -14,35 +14,331 @@ export type Database = {
   }
   public: {
     Tables: {
-      tracks: {
+      admin_security: {
         Row: {
-          audio_url: string
+          code_hash: string | null
+          created_at: string
+          failed_attempts: number
+          id: string
+          is_singleton: boolean
+          locked_until: string | null
+          updated_at: string
+        }
+        Insert: {
+          code_hash?: string | null
+          created_at?: string
+          failed_attempts?: number
+          id?: string
+          is_singleton?: boolean
+          locked_until?: string | null
+          updated_at?: string
+        }
+        Update: {
+          code_hash?: string | null
+          created_at?: string
+          failed_attempts?: number
+          id?: string
+          is_singleton?: boolean
+          locked_until?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      albums: {
+        Row: {
           cover_url: string | null
           created_at: string
           description: string | null
           id: string
+          is_featured: boolean
+          release_date: string | null
+          sort_order: number
+          streaming_links: Json
           title: string
           updated_at: string
         }
         Insert: {
-          audio_url: string
           cover_url?: string | null
           created_at?: string
           description?: string | null
           id?: string
+          is_featured?: boolean
+          release_date?: string | null
+          sort_order?: number
+          streaming_links?: Json
           title: string
           updated_at?: string
         }
         Update: {
-          audio_url?: string
           cover_url?: string | null
           created_at?: string
           description?: string | null
           id?: string
+          is_featured?: boolean
+          release_date?: string | null
+          sort_order?: number
+          streaming_links?: Json
           title?: string
           updated_at?: string
         }
         Relationships: []
+      }
+      events: {
+        Row: {
+          city: string | null
+          country: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_published: boolean
+          poster_url: string | null
+          starts_at: string
+          ticket_url: string | null
+          title: string
+          updated_at: string
+          venue: string | null
+        }
+        Insert: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          poster_url?: string | null
+          starts_at: string
+          ticket_url?: string | null
+          title: string
+          updated_at?: string
+          venue?: string | null
+        }
+        Update: {
+          city?: string | null
+          country?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          poster_url?: string | null
+          starts_at?: string
+          ticket_url?: string | null
+          title?: string
+          updated_at?: string
+          venue?: string | null
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          body: string
+          created_at: string
+          email: string
+          id: string
+          is_read: boolean
+          kind: string
+          name: string
+          subject: string | null
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          email: string
+          id?: string
+          is_read?: boolean
+          kind?: string
+          name: string
+          subject?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          email?: string
+          id?: string
+          is_read?: boolean
+          kind?: string
+          name?: string
+          subject?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      news: {
+        Row: {
+          body: string | null
+          cover_url: string | null
+          created_at: string
+          id: string
+          is_published: boolean
+          published_at: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          published_at?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          published_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      photos: {
+        Row: {
+          caption: string | null
+          category: string
+          created_at: string
+          id: string
+          image_url: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          caption?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          image_url: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          caption?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          image_url?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          biography: string | null
+          booking_email: string | null
+          created_at: string
+          genres: string[]
+          hero_image_url: string | null
+          hero_video_url: string | null
+          id: string
+          is_singleton: boolean
+          journey: string | null
+          socials: Json
+          tagline: string | null
+          updated_at: string
+        }
+        Insert: {
+          biography?: string | null
+          booking_email?: string | null
+          created_at?: string
+          genres?: string[]
+          hero_image_url?: string | null
+          hero_video_url?: string | null
+          id?: string
+          is_singleton?: boolean
+          journey?: string | null
+          socials?: Json
+          tagline?: string | null
+          updated_at?: string
+        }
+        Update: {
+          biography?: string | null
+          booking_email?: string | null
+          created_at?: string
+          genres?: string[]
+          hero_image_url?: string | null
+          hero_video_url?: string | null
+          id?: string
+          is_singleton?: boolean
+          journey?: string | null
+          socials?: Json
+          tagline?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tracks: {
+        Row: {
+          album_id: string | null
+          audio_url: string
+          cover_url: string | null
+          created_at: string
+          credits: string | null
+          description: string | null
+          genre: string | null
+          id: string
+          is_featured: boolean
+          is_published: boolean
+          lyrics: string | null
+          play_count: number
+          release_date: string | null
+          sort_order: number
+          streaming_links: Json
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          album_id?: string | null
+          audio_url: string
+          cover_url?: string | null
+          created_at?: string
+          credits?: string | null
+          description?: string | null
+          genre?: string | null
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          lyrics?: string | null
+          play_count?: number
+          release_date?: string | null
+          sort_order?: number
+          streaming_links?: Json
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          album_id?: string | null
+          audio_url?: string
+          cover_url?: string | null
+          created_at?: string
+          credits?: string | null
+          description?: string | null
+          genre?: string | null
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          lyrics?: string | null
+          play_count?: number
+          release_date?: string | null
+          sort_order?: number
+          streaming_links?: Json
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tracks_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "albums"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -67,31 +363,46 @@ export type Database = {
       }
       videos: {
         Row: {
+          category: string
           created_at: string
           description: string | null
+          external_url: string | null
           id: string
+          is_featured: boolean
+          sort_order: number
           thumbnail_url: string | null
           title: string
           updated_at: string
           video_url: string
+          view_count: number
         }
         Insert: {
+          category?: string
           created_at?: string
           description?: string | null
+          external_url?: string | null
           id?: string
+          is_featured?: boolean
+          sort_order?: number
           thumbnail_url?: string | null
           title: string
           updated_at?: string
           video_url: string
+          view_count?: number
         }
         Update: {
+          category?: string
           created_at?: string
           description?: string | null
+          external_url?: string | null
           id?: string
+          is_featured?: boolean
+          sort_order?: number
           thumbnail_url?: string | null
           title?: string
           updated_at?: string
           video_url?: string
+          view_count?: number
         }
         Relationships: []
       }
