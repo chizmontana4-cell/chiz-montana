@@ -33,8 +33,8 @@ function Lightbox({ photo, onClose }: { photo: Photo | null; onClose: () => void
   return (
     <Dialog open={!!photo} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-4xl border-border bg-card p-3">
-        <DialogTitle className="px-1 text-sm">{photo?.title ?? "Photo"}</DialogTitle>
-        {url && <img src={url} alt={photo?.title ?? "Chiz Montana"} className="w-full rounded-lg" />}
+        <DialogTitle className="px-1 text-sm">{photo?.caption ?? "Photo"}</DialogTitle>
+        {url && <img src={url} alt={photo?.caption ?? "Chiz Montana"} className="w-full rounded-lg" />}
       </DialogContent>
     </Dialog>
   );
@@ -75,7 +75,7 @@ function GalleryPage() {
             {shown.map((p, i) => (
               <Reveal key={p.id} delay={i * 40}>
                 <button type="button" onClick={() => setActive(p)} className="block w-full overflow-hidden rounded-xl border border-border">
-                  <MediaImage path={p.image_url} alt={p.title ?? "Chiz Montana"} className="w-full transition-transform duration-500 hover:scale-105" />
+                  <MediaImage path={p.image_url} alt={p.caption ?? "Chiz Montana"} className="w-full transition-transform duration-500 hover:scale-105" />
                 </button>
               </Reveal>
             ))}
