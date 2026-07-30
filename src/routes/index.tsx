@@ -1,0 +1,172 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Play, Video as VideoIcon, ArrowRight, CalendarDays } from "lucide-react";
+import { SiteShell, useSiteSettings } from "@/components/site/site-shell";
+import { Section, SectionHeading, EmptyState } from "@/components/site/section";
+import { Reveal } from "@/components/site/reveal";
+import { MediaImage, useMediaUrl } from "@/components/site/media-image";
+import { AudioPlayer } from "@/components/site/audio-player";
+import { StreamingLinks } from "@/components/site/streaming-links";
+import { Countdown } from "@/components/site/countdown";
+import { fetchTracks, fetchVideos, fetchEvents } from "@/lib/content";
+
+const TITLE = "Chiz Montana — Official Artist Site";
+const DESC =
+  "Official home of Chiz Montana. Stream the latest Amapiano, Hip-Hop and Drill releases, watch new videos, and catch upcoming shows.";
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: TITLE },
+      { name: "description", content: DESC },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESC },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: TITLE },
+      { name: "twitter:description", content: DESC },
+    ],
+  }),
+  component: Index,
+});
+
+function Index() {
+  const { data: settings } = useSiteSettings();
+  const { data: tracks = [] } = useQuery({ queryKey: ["tracks"], queryFn: fetchTracks });
+  const { data: videos = [] } = useQuery({ queryKey: ["videos"], queryFn: fetchVideos });
+  const { data: events = [] } = useQuery({ queryKey: ["events"], queryFn: fetchEvents });
+
+  const latest = tracks.find((t) => t.is_featured) ?? tracks[0] ?? null;
+  const featuredVideo = videos.find((v) => v.is_featured) ?? videos[0] ?? null;
+  const nextEvent = events.find((e) => new Date(e.starts_at).getTime() > Date.now()) ?? null;
+  const heroUrl = useMediaUrl(settings?.hero_image_url);
+
+  return (
+    <SiteShell>
+      {/* HERO */}
+      <section className="hero-bg relative flex min-h-[100svh] items-center overflow-hidden">
+        {heroUrl && (
+          <img
+            src={heroUrl}
+            alt="Chiz Montana"
+            className="absolute inset-0 h-full w-full scale-105 object-cover opacity-40"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
+        <div className="relative mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6">
+          <p className="animate-fade text-[11px] font-semibold uppercase tracking-[0.45em] text-primary">
+            {settings?.tagline || "Amapiano · Hip-Hop · Drill"}
+          </p>
+          <h1 className="animate-rise display mt-5 text-[clamp(3rem,16vw,9rem)] leading-[0.85] tracking-tight">
+            <span className="text-gold">CHIZ</span>
+            <br />
+            <span className="text-foreground text-glow">MONTANA</span>
+          </h1>
+
+          {latest && (
+            <p className="mt-6 max-w-xl text-sm text-muted-foreground sm:text-base">
+              Latest release —{" "}
+              <span className="font-semibold text-foreground">{latest.title}</span>
+              {latest.release_date ? ` · ${new Date(latest.release_date).getFullYear()}` : ""}
+            </p>
+          )}
+
+          <div className="mt-8 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
+            <Link
+              to="/music"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-primary-foreground transition-transform hover:scale-[1.03]"
+            >
+              <Play className="h-4 w-4" /> Listen Now
+            </Link>
+            <Link
+              to="/videos"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-border px-7 py-3.5 text-xs font-bold uppercase tracking-[0.2em] text-foreground transition-colors hover:border-primary hover:text-primary"
+            >
+              <VideoIcon className="h-4 w-4" /> Watch Video
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* LATEST RELEASE */}
+      <Section>
+        <Reveal>
+          <SectionHeading eyebrow="Latest Release" title="The newest from the studio" />
+        </Reveal>
+        {latest ? (
+          <Reveal>
+            <div className="surface grid gap-6 rounded-2xl p-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:p-7">
+              <MediaImage
+                path={latest.cover_url}
+                alt={latest.title}
+                className="aspect-square w-full rounded-xl"
+              />
+              <div className="min-w-0">
+                <h3 className="display text-2xl sm:text-3xl">{latest.title}</h3>
+                {latest.description && (
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{latest.description}</p>
+                )}
+                <StreamingLinks links={latest.streaming_links} />
+                <AudioPlayer
+                  className="mt-5"
+                  path={latest.audio_url}
+                  title={latest.title}
+                  subtitle={latest.genre}
+                />
+              </div>
+            </div>
+          </Reveal>
+        ) : (
+          <EmptyState title="No releases published yet" hint="New music will appear here the moment it drops." />
+        )}
+      </Section>
+
+      {/* FEATURED VIDEO */}
+      <Section className="pt-0">
+        <Reveal>
+          <SectionHeading eyebrow="Featured Video" title="Watch the visuals" />
+        </Reveal>
+        {featuredVideo ? (
+          <Reveal>
+            <Link
+              to="/videos"
+              className="group block overflow-hidden rounded-2xl border border-border"
+            >
+              <MediaImage
+                path={featuredVideo.thumbnail_url}
+                alt={featuredVideo.title}
+                className="aspect-video w-full transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="flex items-center justify-between gap-4 bg-card px-5 py-4">
+                <span className="min-w-0 truncate text-sm font-semibold">{featuredVideo.title}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-primary" />
+              </div>
+            </Link>
+          </Reveal>
+        ) : (
+          <EmptyState title="No videos published yet" hint="Music videos and live footage land here." />
+        )}
+      </Section>
+
+      {/* NEXT SHOW */}
+      {nextEvent && (
+        <Section className="pt-0">
+          <Reveal>
+            <div className="surface grid gap-5 rounded-2xl p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">
+                  <CalendarDays className="h-3.5 w-3.5" /> Next Show
+                </p>
+                <h3 className="display mt-2 truncate text-2xl">{nextEvent.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {[nextEvent.venue, nextEvent.city, nextEvent.country].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+              <Countdown date={nextEvent.starts_at} />
+            </div>
+          </Reveal>
+        </Section>
+      )}
+    </SiteShell>
+  );
+}
