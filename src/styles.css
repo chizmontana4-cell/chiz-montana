@@ -63,41 +63,42 @@
 
 :root {
   --radius: 0.5rem;
-  /* Chiz Montana: black + neon yellow */
-  --background: oklch(0.14 0.005 60);
-  --foreground: oklch(0.98 0.01 90);
-  --card: oklch(0.18 0.006 60);
-  --card-foreground: oklch(0.98 0.01 90);
-  --popover: oklch(0.18 0.006 60);
-  --popover-foreground: oklch(0.98 0.01 90);
-  --primary: oklch(0.86 0.19 95);
-  --primary-foreground: oklch(0.14 0.005 60);
-  --secondary: oklch(0.24 0.008 60);
-  --secondary-foreground: oklch(0.98 0.01 90);
-  --muted: oklch(0.22 0.006 60);
-  --muted-foreground: oklch(0.7 0.02 85);
-  --accent: oklch(0.86 0.19 95);
-  --accent-foreground: oklch(0.14 0.005 60);
+  /* Chiz Montana: premium black + gold */
+  --background: oklch(0.11 0.004 70);
+  --foreground: oklch(0.985 0.002 90);
+  --card: oklch(0.155 0.005 70);
+  --card-foreground: oklch(0.985 0.002 90);
+  --popover: oklch(0.155 0.005 70);
+  --popover-foreground: oklch(0.985 0.002 90);
+  --primary: oklch(0.82 0.13 86);
+  --primary-foreground: oklch(0.11 0.004 70);
+  --secondary: oklch(0.21 0.006 70);
+  --secondary-foreground: oklch(0.985 0.002 90);
+  --muted: oklch(0.19 0.005 70);
+  --muted-foreground: oklch(0.68 0.015 85);
+  --accent: oklch(0.82 0.13 86);
+  --accent-foreground: oklch(0.11 0.004 70);
   --destructive: oklch(0.6 0.24 27);
-  --destructive-foreground: oklch(0.98 0.01 90);
-  --border: oklch(0.28 0.01 80);
-  --input: oklch(0.24 0.008 60);
-  --ring: oklch(0.86 0.19 95);
+  --destructive-foreground: oklch(0.985 0.002 90);
+  --border: oklch(0.26 0.012 82);
+  --input: oklch(0.21 0.006 70);
+  --ring: oklch(0.82 0.13 86);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.18 0.006 60);
-  --sidebar-foreground: oklch(0.98 0.01 90);
-  --sidebar-primary: oklch(0.86 0.19 95);
-  --sidebar-primary-foreground: oklch(0.14 0.005 60);
-  --sidebar-accent: oklch(0.24 0.008 60);
-  --sidebar-accent-foreground: oklch(0.98 0.01 90);
-  --sidebar-border: oklch(0.28 0.01 80);
-  --sidebar-ring: oklch(0.86 0.19 95);
-  --glow: 0 0 40px oklch(0.86 0.19 95 / 0.35);
-  --gradient-hero: radial-gradient(ellipse at top, oklch(0.86 0.19 95 / 0.18), transparent 60%), linear-gradient(180deg, oklch(0.14 0.005 60), oklch(0.1 0.005 60));
+  --sidebar: oklch(0.145 0.005 70);
+  --sidebar-foreground: oklch(0.985 0.002 90);
+  --sidebar-primary: oklch(0.82 0.13 86);
+  --sidebar-primary-foreground: oklch(0.11 0.004 70);
+  --sidebar-accent: oklch(0.21 0.006 70);
+  --sidebar-accent-foreground: oklch(0.985 0.002 90);
+  --sidebar-border: oklch(0.26 0.012 82);
+  --sidebar-ring: oklch(0.82 0.13 86);
+  --glow: 0 0 48px oklch(0.82 0.13 86 / 0.28);
+  --gradient-gold: linear-gradient(135deg, oklch(0.72 0.11 78), oklch(0.92 0.11 92), oklch(0.74 0.12 80));
+  --gradient-hero: radial-gradient(ellipse at 50% -10%, oklch(0.82 0.13 86 / 0.16), transparent 62%), linear-gradient(180deg, oklch(0.11 0.004 70), oklch(0.08 0.004 70));
 }
 
 .dark {
@@ -152,8 +153,41 @@
 }
 
 @utility text-glow {
-  text-shadow: 0 0 24px oklch(0.86 0.19 95 / 0.55), 0 0 2px oklch(0.86 0.19 95 / 0.8);
+  text-shadow: 0 0 28px oklch(0.82 0.13 86 / 0.45), 0 0 2px oklch(0.82 0.13 86 / 0.6);
 }
 @utility ring-glow {
   box-shadow: var(--glow);
+}
+@utility text-gold {
+  background: var(--gradient-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility hero-bg {
+  background: var(--gradient-hero);
+}
+@utility surface {
+  background: linear-gradient(180deg, oklch(0.17 0.005 70), oklch(0.135 0.005 70));
+  border: 1px solid var(--color-border);
+}
+
+@keyframes cm-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes cm-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@utility animate-rise {
+  animation: cm-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@utility animate-fade {
+  animation: cm-fade 1s ease both;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  ::selection { background: oklch(0.82 0.13 86 / 0.3); }
 }
