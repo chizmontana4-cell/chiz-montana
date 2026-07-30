@@ -1,12 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { signedUrl } from "@/lib/media";
-import { Button } from "@/components/ui/button";
-import { Play, Music, Video as VideoIcon, Instagram, Youtube, Mail } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Play, Video as VideoIcon, ArrowRight } from "lucide-react";
+import { SiteShell, useSiteSettings } from "@/components/site/site-shell";
+import { Section, SectionHeading, EmptyState } from "@/components/site/section";
+import { Reveal } from "@/components/site/reveal";
+import { MediaImage, useMediaUrl } from "@/components/site/media-image";
+import { AudioPlayer } from "@/components/site/audio-player";
+import { StreamingLinks } from "@/components/site/streaming-links";
+import { Countdown } from "@/components/site/countdown";
+import { fetchTracks, fetchVideos, fetchEvents } from "@/lib/content";
 
 const TITLE = "Chiz Montana — Official Artist Site";
-const DESC = "Official home of Chiz Montana. Stream the latest music, watch new videos, and stay close to the movement.";
+const DESC =
+  "Official home of Chiz Montana. Stream the latest Amapiano, Hip-Hop and Drill releases, watch new videos, and catch upcoming shows.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -21,23 +27,6 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
-
-type Track = { id: string; title: string; description: string | null; audio_url: string; cover_url: string | null; created_at: string };
-type Video = { id: string; title: string; description: string | null; video_url: string; thumbnail_url: string | null; created_at: string };
-
-function Index() {
-  const [tracks, setTracks] = useState<Track[]>([]);
-  const [videos, setVideos] = useState<Video[]>([]);
-
-  useEffect(() => {
-    supabase.from("tracks").select("*").order("created_at", { ascending: false }).then(({ data }) => setTracks((data as Track[]) ?? []));
-    supabase.from("videos").select("*").order("created_at", { ascending: false }).then(({ data }) => setVideos((data as Video[]) ?? []));
-  }, []);
-
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Nav />
-      <Hero />
       <MusicSection tracks={tracks} />
       <VideoSection videos={videos} />
       <About />
