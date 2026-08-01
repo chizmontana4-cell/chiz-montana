@@ -14,30 +14,69 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_login_events: {
+        Row: {
+          created_at: string
+          detail: string | null
+          id: string
+          kind: string
+          success: boolean
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          kind: string
+          success?: boolean
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          id?: string
+          kind?: string
+          success?: boolean
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       admin_security: {
         Row: {
+          admin_email: string | null
           code_hash: string | null
           created_at: string
           failed_attempts: number
+          gesture_hash: string | null
+          ghost_icon: string
           id: string
+          inactivity_minutes: number
           is_singleton: boolean
           locked_until: string | null
           updated_at: string
         }
         Insert: {
+          admin_email?: string | null
           code_hash?: string | null
           created_at?: string
           failed_attempts?: number
+          gesture_hash?: string | null
+          ghost_icon?: string
           id?: string
+          inactivity_minutes?: number
           is_singleton?: boolean
           locked_until?: string | null
           updated_at?: string
         }
         Update: {
+          admin_email?: string | null
           code_hash?: string | null
           created_at?: string
           failed_attempts?: number
+          gesture_hash?: string | null
+          ghost_icon?: string
           id?: string
+          inactivity_minutes?: number
           is_singleton?: boolean
           locked_until?: string | null
           updated_at?: string
@@ -238,6 +277,7 @@ export type Database = {
           id: string
           is_singleton: boolean
           journey: string | null
+          profile_image_url: string | null
           socials: Json
           tagline: string | null
           updated_at: string
@@ -252,6 +292,7 @@ export type Database = {
           id?: string
           is_singleton?: boolean
           journey?: string | null
+          profile_image_url?: string | null
           socials?: Json
           tagline?: string | null
           updated_at?: string
@@ -266,6 +307,7 @@ export type Database = {
           id?: string
           is_singleton?: boolean
           journey?: string | null
+          profile_image_url?: string | null
           socials?: Json
           tagline?: string | null
           updated_at?: string
