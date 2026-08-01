@@ -8,6 +8,7 @@ import { MediaImage, useMediaUrl } from "@/components/site/media-image";
 import { AudioPlayer } from "@/components/site/audio-player";
 import { StreamingLinks } from "@/components/site/streaming-links";
 import { Countdown } from "@/components/site/countdown";
+import { GhostTrigger } from "@/components/site/ghost-gate";
 import { fetchTracks, fetchVideos, fetchEvents } from "@/lib/content";
 
 const TITLE = "Chiz Montana — Official Artist Site";
@@ -40,6 +41,7 @@ function Index() {
   const featuredVideo = videos.find((v) => v.is_featured) ?? videos[0] ?? null;
   const nextEvent = events.find((e) => new Date(e.starts_at).getTime() > Date.now()) ?? null;
   const heroUrl = useMediaUrl(settings?.hero_image_url);
+  const profileUrl = useMediaUrl(settings?.profile_image_url);
 
   return (
     <SiteShell>
@@ -54,6 +56,13 @@ function Index() {
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
         <div className="relative mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6">
+          {profileUrl && (
+            <img
+              src={profileUrl}
+              alt="Chiz Montana"
+              className="mb-6 h-28 w-28 rounded-full border border-primary/40 object-cover shadow-2xl sm:h-36 sm:w-36"
+            />
+          )}
           <p className="animate-fade text-[11px] font-semibold uppercase tracking-[0.45em] text-primary">
             {settings?.tagline || "Amapiano · Hip-Hop · Drill"}
           </p>
@@ -84,6 +93,9 @@ function Index() {
             >
               <VideoIcon className="h-4 w-4" /> Watch Video
             </Link>
+          </div>
+          <div className="mt-12 opacity-60">
+            <GhostTrigger />
           </div>
         </div>
       </section>
