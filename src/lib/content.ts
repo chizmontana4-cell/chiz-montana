@@ -85,6 +85,7 @@ export type SiteSettings = {
   genres: string[];
   hero_image_url: string | null;
   hero_video_url: string | null;
+  profile_image_url: string | null;
   booking_email: string | null;
   socials: Record<string, string>;
 };
