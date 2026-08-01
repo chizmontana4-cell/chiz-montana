@@ -182,7 +182,20 @@ export const getSecurityState = createServerFn({ method: "GET" })
       .select("*")
       .order("created_at", { ascending: false })
       .limit(20);
-    return { settings: data as Record<string, unknown> | null, history: (history ?? []) as unknown[] };
+    const s = data as Record<string, string | number | null> | null;
+    return {
+      icon: (s?.ghost_icon as string) ?? "vinyl",
+      inactivityMinutes: (s?.inactivity_minutes as number) ?? 20,
+      adminEmail: (s?.admin_email as string) ?? "",
+      lockedUntil: (s?.locked_until as string) ?? null,
+      failedAttempts: (s?.failed_attempts as number) ?? 0,
+      history: (history ?? []) as {
+        id: string;
+        kind: string;
+        success: boolean;
+        created_at: string;
+      }[],
+    };
   });
 
 export const updateSecurity = createServerFn({ method: "POST" })
