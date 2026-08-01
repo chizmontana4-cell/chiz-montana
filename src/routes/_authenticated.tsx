@@ -12,7 +12,7 @@ function AuthGate() {
 
   useEffect(() => {
     if (loading) return;
-    if (!session) navigate({ to: "/auth" });
+    if (!session) navigate({ to: "/", replace: true });
   }, [loading, session, navigate]);
 
   if (loading) {
