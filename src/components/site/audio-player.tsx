@@ -10,32 +10,45 @@ function fmt(s: number) {
   return `${m}:${r.toString().padStart(2, "0")}`;
 }
 
+/**
+ * Public audio player. When previewStart/previewEnd are set, playback is
+ * clamped to that section only — the full song stays private.
+ */
 export function AudioPlayer({
   path,
   title,
   subtitle,
   className,
+  previewStart = 0,
+  previewEnd = null,
 }: {
   path: string | null | undefined;
   title: string;
   subtitle?: string | null;
   className?: string;
+  previewStart?: number;
+  previewEnd?: number | null;
 }) {
   const url = useMediaUrl(path);
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
-  const [time, setTime] = useState(0);
+  const [time, setTime] = useState(previewStart);
   const [duration, setDuration] = useState(0);
+
+  const start = Math.max(0, previewStart || 0);
+  const end = previewEnd && previewEnd > start ? previewEnd : duration;
+  const isPreview = start > 0 || (previewEnd != null && previewEnd > 0);
 
   useEffect(() => {
     setPlaying(false);
-    setTime(0);
-  }, [url]);
+    setTime(start);
+  }, [url, start]);
 
   function toggle() {
     const el = ref.current;
     if (!el) return;
     if (el.paused) {
+      if (el.currentTime < start || el.currentTime >= end) el.currentTime = start;
       void el.play();
       setPlaying(true);
     } else {
@@ -56,14 +69,22 @@ export function AudioPlayer({
         {playing ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
       </button>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">{title}</p>
+        <p className="truncate text-sm font-semibold">
+          {title}
+          {isPreview && (
+            <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">
+              Preview
+            </span>
+          )}
+        </p>
         {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
         <div className="mt-2 flex items-center gap-2">
           <input
             type="range"
-            min={0}
-            max={duration || 0}
-            value={time}
+            min={start}
+            max={end || 0}
+            step={0.1}
+            value={Math.min(Math.max(time, start), end || start)}
             aria-label="Seek"
             onChange={(e) => {
               const v = Number(e.target.value);
@@ -73,7 +94,7 @@ export function AudioPlayer({
             className="h-1 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-primary"
           />
           <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
-            {fmt(time)} / {fmt(duration)}
+            {fmt(Math.max(0, time - start))} / {fmt(Math.max(0, (end || 0) - start))}
           </span>
         </div>
       </div>
@@ -83,9 +104,26 @@ export function AudioPlayer({
           ref={ref}
           src={url}
           preload="metadata"
-          onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-          onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-          onEnded={() => setPlaying(false)}
+          onLoadedMetadata={(e) => {
+            setDuration(e.currentTarget.duration);
+            e.currentTarget.currentTime = start;
+          }}
+          onTimeUpdate={(e) => {
+            const el = e.currentTarget;
+            const stop = previewEnd && previewEnd > start ? previewEnd : Infinity;
+            if (el.currentTime >= stop) {
+              el.pause();
+              el.currentTime = start;
+              setPlaying(false);
+              setTime(start);
+              return;
+            }
+            setTime(el.currentTime);
+          }}
+          onEnded={() => {
+            setPlaying(false);
+            setTime(start);
+          }}
         />
       )}
     </div>

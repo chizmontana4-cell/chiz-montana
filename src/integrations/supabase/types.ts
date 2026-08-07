@@ -49,10 +49,12 @@ export type Database = {
           failed_attempts: number
           gesture_hash: string | null
           ghost_icon: string
+          icon_position: string
           id: string
           inactivity_minutes: number
           is_singleton: boolean
           locked_until: string | null
+          long_press_ms: number
           updated_at: string
         }
         Insert: {
@@ -62,10 +64,12 @@ export type Database = {
           failed_attempts?: number
           gesture_hash?: string | null
           ghost_icon?: string
+          icon_position?: string
           id?: string
           inactivity_minutes?: number
           is_singleton?: boolean
           locked_until?: string | null
+          long_press_ms?: number
           updated_at?: string
         }
         Update: {
@@ -75,10 +79,12 @@ export type Database = {
           failed_attempts?: number
           gesture_hash?: string | null
           ghost_icon?: string
+          icon_position?: string
           id?: string
           inactivity_minutes?: number
           is_singleton?: boolean
           locked_until?: string | null
+          long_press_ms?: number
           updated_at?: string
         }
         Relationships: []
@@ -317,6 +323,7 @@ export type Database = {
       tracks: {
         Row: {
           album_id: string | null
+          artist_name: string | null
           audio_url: string
           cover_url: string | null
           created_at: string
@@ -328,14 +335,18 @@ export type Database = {
           is_published: boolean
           lyrics: string | null
           play_count: number
+          preview_end: number | null
+          preview_start: number
           release_date: string | null
           sort_order: number
           streaming_links: Json
           title: string
           updated_at: string
+          video_url: string | null
         }
         Insert: {
           album_id?: string | null
+          artist_name?: string | null
           audio_url: string
           cover_url?: string | null
           created_at?: string
@@ -347,14 +358,18 @@ export type Database = {
           is_published?: boolean
           lyrics?: string | null
           play_count?: number
+          preview_end?: number | null
+          preview_start?: number
           release_date?: string | null
           sort_order?: number
           streaming_links?: Json
           title: string
           updated_at?: string
+          video_url?: string | null
         }
         Update: {
           album_id?: string | null
+          artist_name?: string | null
           audio_url?: string
           cover_url?: string | null
           created_at?: string
@@ -366,11 +381,14 @@ export type Database = {
           is_published?: boolean
           lyrics?: string | null
           play_count?: number
+          preview_end?: number | null
+          preview_start?: number
           release_date?: string | null
           sort_order?: number
           streaming_links?: Json
           title?: string
           updated_at?: string
+          video_url?: string | null
         }
         Relationships: [
           {
@@ -411,6 +429,8 @@ export type Database = {
           external_url: string | null
           id: string
           is_featured: boolean
+          preview_end: number | null
+          preview_start: number
           sort_order: number
           thumbnail_url: string | null
           title: string
@@ -425,6 +445,8 @@ export type Database = {
           external_url?: string | null
           id?: string
           is_featured?: boolean
+          preview_end?: number | null
+          preview_start?: number
           sort_order?: number
           thumbnail_url?: string | null
           title: string
@@ -439,6 +461,8 @@ export type Database = {
           external_url?: string | null
           id?: string
           is_featured?: boolean
+          preview_end?: number | null
+          preview_start?: number
           sort_order?: number
           thumbnail_url?: string | null
           title?: string

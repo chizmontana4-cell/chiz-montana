@@ -10,9 +10,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Panel, Row, StatCard } from "@/components/studio/ui";
+import { PreviewEditor } from "@/components/studio/preview-editor";
 import {
   fetchTracks, fetchAlbums, fetchVideos, fetchPhotos, fetchEvents, fetchNews, fetchSettings,
-  PHOTO_CATEGORIES, VIDEO_CATEGORIES, SOCIAL_PLATFORMS,
+  PHOTO_CATEGORIES, VIDEO_CATEGORIES, SOCIAL_PLATFORMS, STREAMING_PLATFORMS,
 } from "@/lib/content";
 import { getSecurityState, updateSecurity } from "@/lib/ghost.functions";
 import { askAssistant } from "@/lib/ai.functions";
@@ -87,9 +88,9 @@ export function MusicPanel() {
       const coverFile = f.get("cover") as File;
       const cover_url = coverFile && coverFile.size ? await uploadMedia(coverFile, "covers") : null;
       const links: Record<string, string> = {};
-      for (const p of SOCIAL_PLATFORMS) {
-        const v = String(f.get(`link_${p}`) ?? "").trim();
-        if (v) links[p] = v;
+      for (const p of STREAMING_PLATFORMS) {
+        const v = String(f.get(`link_${p.value}`) ?? "").trim();
+        if (v) links[p.value] = v;
       }
       const { error } = await supabase.from("tracks").insert({
         title: String(f.get("title")),
@@ -101,6 +102,7 @@ export function MusicPanel() {
         credits: String(f.get("credits") || "") || null,
         lyrics: String(f.get("lyrics") || "") || null,
         genre: String(f.get("genre") || "") || null,
+        video_url: String(f.get("video_url") || "") || null,
         streaming_links: links,
         is_featured: f.get("is_featured") === "on",
       } as never);
@@ -157,12 +159,16 @@ export function MusicPanel() {
           <div><Label>Credits</Label><Textarea name="credits" className="mt-1" /></div>
           <div><Label>Lyrics</Label><Textarea name="lyrics" className="mt-1" /></div>
           <div className="grid gap-3 md:col-span-2 md:grid-cols-2">
-            {SOCIAL_PLATFORMS.map((p) => (
-              <div key={p}>
-                <Label className="capitalize">{p.replace("_", " ")} link</Label>
-                <Input name={`link_${p}`} type="url" className="mt-1" />
+            {STREAMING_PLATFORMS.map((p) => (
+              <div key={p.value}>
+                <Label>{p.label} link</Label>
+                <Input name={`link_${p.value}`} type="url" className="mt-1" />
               </div>
             ))}
+            <div className="md:col-span-2">
+              <Label>Music video link (YouTube or other)</Label>
+              <Input name="video_url" type="url" className="mt-1" />
+            </div>
           </div>
           <label className="flex items-center gap-2 text-sm md:col-span-2">
             <input type="checkbox" name="is_featured" /> Feature as latest release
@@ -202,11 +208,100 @@ export function MusicPanel() {
   );
 }
 
+/* ---------------- Release Manager (preview editor + links) ---------------- */
+export function ReleasePanel() {
+  const { data: tracks = [] } = useList("tracks", fetchTracks);
+  const refresh = useRefresh();
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  async function saveLinks(id: string, e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const links: Record<string, string> = {};
+    for (const p of STREAMING_PLATFORMS) {
+      const v = String(f.get(p.value) ?? "").trim();
+      if (v) links[p.value] = v;
+    }
+    const { error } = await supabase
+      .from("tracks")
+      .update({ streaming_links: links, video_url: String(f.get("video_url") || "") || null } as never)
+      .eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Release links updated");
+    refresh(["tracks"]);
+  }
+
+  return (
+    <div className="space-y-6">
+      <Panel
+        title="Release Manager"
+        description="Choose the public preview section of each song and manage where fans hear the full release."
+      >
+        {tracks.length === 0 && <p className="text-sm text-muted-foreground">No releases yet.</p>}
+        <ul className="space-y-3">
+          {tracks.map((t) => (
+            <li key={t.id} className="rounded-xl border border-border/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{t.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Preview {t.preview_end ? `${Math.round(t.preview_start)}s – ${Math.round(t.preview_end)}s` : "not set (full song plays)"}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setOpenId(openId === t.id ? null : t.id)}>
+                    {openId === t.id ? "Close" : "Edit preview & links"}
+                  </Button>
+                  <a
+                    href={`/release/${t.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-primary"
+                  >
+                    View page
+                  </a>
+                </div>
+              </div>
+              {openId === t.id && (
+                <div className="mt-4 space-y-4">
+                  <PreviewEditor
+                    table="tracks"
+                    id={t.id}
+                    path={t.audio_url}
+                    title="Audio preview"
+                    initialStart={t.preview_start ?? 0}
+                    initialEnd={t.preview_end ?? null}
+                    onSaved={() => refresh(["tracks"])}
+                  />
+                  <form onSubmit={(e) => saveLinks(t.id, e)} className="grid gap-3 md:grid-cols-2">
+                    {STREAMING_PLATFORMS.map((p) => (
+                      <div key={p.value}>
+                        <Label>{p.label}</Label>
+                        <Input name={p.value} type="url" defaultValue={t.streaming_links?.[p.value] ?? ""} className="mt-1" />
+                      </div>
+                    ))}
+                    <div className="md:col-span-2">
+                      <Label>Music video link</Label>
+                      <Input name="video_url" type="url" defaultValue={t.video_url ?? ""} className="mt-1" />
+                    </div>
+                    <div className="md:col-span-2"><Button size="sm" type="submit">Save links</Button></div>
+                  </form>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </div>
+  );
+}
+
 /* ---------------- Videos ---------------- */
 export function VideoPanel() {
   const { data: videos = [] } = useList("videos", fetchVideos);
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -239,11 +334,11 @@ export function VideoPanel() {
 
   return (
     <div className="space-y-6">
-      <Panel title="Upload video" description="Upload a file or paste a YouTube link.">
+      <Panel title="Upload video" description="Full video stays private. Paste the full-video link fans should open.">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2"><Label>Title</Label><Input name="title" required className="mt-1" /></div>
           <div><Label>Video file</Label><Input name="video" type="file" accept="video/*" className="mt-1" /></div>
-          <div><Label>Or external link</Label><Input name="external_url" type="url" className="mt-1" /></div>
+          <div><Label>Watch full video URL (YouTube etc.)</Label><Input name="external_url" type="url" className="mt-1" /></div>
           <div><Label>Thumbnail</Label><Input name="thumb" type="file" accept="image/*" className="mt-1" /></div>
           <div>
             <Label>Category</Label>
@@ -256,15 +351,44 @@ export function VideoPanel() {
           <div className="md:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Uploading..." : "Publish Video"}</Button></div>
         </form>
       </Panel>
-      <Panel title="Your videos">
-        <ul>
+      <Panel title="Your videos" description="Trim the short section shown publicly on the website.">
+        <ul className="space-y-3">
           {videos.map((v) => (
-            <Row key={v.id} title={v.title} subtitle={v.category}
-              right={<Button size="icon" variant="ghost" onClick={async () => {
-                if (!confirm("Delete video?")) return;
-                await removeMedia(v.video_url); await removeMedia(v.thumbnail_url);
-                await supabase.from("videos").delete().eq("id", v.id); refresh(["videos"]);
-              }}><Trash2 className="h-4 w-4 text-destructive" /></Button>} />
+            <li key={v.id} className="rounded-xl border border-border/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{v.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {v.category} · Preview {v.preview_end ? `${Math.round(v.preview_start)}s – ${Math.round(v.preview_end)}s` : "not set"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {!/^https?:\/\//i.test(v.video_url) && (
+                    <Button size="sm" variant="outline" onClick={() => setOpenId(openId === v.id ? null : v.id)}>
+                      {openId === v.id ? "Close" : "Edit preview"}
+                    </Button>
+                  )}
+                  <Button size="icon" variant="ghost" onClick={async () => {
+                    if (!confirm("Delete video?")) return;
+                    await removeMedia(v.video_url); await removeMedia(v.thumbnail_url);
+                    await supabase.from("videos").delete().eq("id", v.id); refresh(["videos"]);
+                  }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+              </div>
+              {openId === v.id && (
+                <div className="mt-4">
+                  <PreviewEditor
+                    table="videos"
+                    id={v.id}
+                    path={v.video_url}
+                    title="Website preview section"
+                    initialStart={v.preview_start ?? 0}
+                    initialEnd={v.preview_end ?? null}
+                    onSaved={() => refresh(["videos"])}
+                  />
+                </div>
+              )}
+            </li>
           ))}
           {videos.length === 0 && <p className="text-sm text-muted-foreground">No videos yet.</p>}
         </ul>
@@ -530,7 +654,6 @@ export function SettingsPanel() {
 export function SecurityPanel() {
   const state = useQuery({ queryKey: ["security"], queryFn: () => getSecurityState() });
   const save = useServerFn(updateSecurity);
-  const [taps, setTaps] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -542,13 +665,14 @@ export function SecurityPanel() {
         data: {
           currentCode: String(f.get("current")),
           newCode: String(f.get("next") || "") || undefined,
-          gesture: taps.length === 4 ? taps : undefined,
           icon: (String(f.get("icon")) || undefined) as never,
+          iconPosition: (String(f.get("position")) || undefined) as never,
+          longPressMs: Number(f.get("hold")) || undefined,
           inactivityMinutes: Number(f.get("inactivity")) || undefined,
         },
       });
       if (!res.ok) toast.error("Current access code is incorrect");
-      else { toast.success("Security updated"); setTaps([]); state.refetch(); }
+      else { toast.success("Security updated"); state.refetch(); }
     } catch {
       toast.error("Could not update security");
     } finally { setBusy(false); }
@@ -556,7 +680,7 @@ export function SecurityPanel() {
 
   return (
     <div className="space-y-6">
-      <Panel title="Security" description="Change your access code, secret gesture, hidden icon and auto-logout.">
+      <Panel title="Security" description="Access code, hidden icon, long-press duration, auto-logout and sessions.">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
           <div><Label>Current access code</Label><Input name="current" type="password" required className="mt-1" /></div>
           <div><Label>New access code (optional)</Label><Input name="next" type="password" minLength={8} className="mt-1" /></div>
@@ -571,18 +695,33 @@ export function SecurityPanel() {
             </select>
           </div>
           <div><Label>Auto logout after (minutes)</Label><Input name="inactivity" type="number" min={1} max={240} defaultValue={state.data?.inactivityMinutes ?? 20} className="mt-1" /></div>
-          <div className="md:col-span-2">
-            <Label>New secret gesture (tap 4 circles)</Label>
-            <div className="mt-3 grid w-40 grid-cols-2 gap-4">
-              {[0, 1, 2, 3].map((i) => (
-                <button key={i} type="button" onClick={() => setTaps((t) => (t.length >= 4 ? [i] : [...t, i]))}
-                  className={`h-12 w-12 rounded-full border ${taps.includes(i) ? "border-primary bg-primary/20" : "border-border"}`} />
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">Taps: {taps.length}/4 (leave empty to keep current)</p>
+          <div>
+            <Label>Hidden icon location</Label>
+            <select name="position" defaultValue={state.data?.iconPosition ?? "hero"} className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm">
+              <option value="hero">Home hero</option>
+              <option value="footer">Site footer</option>
+              <option value="nav">Navigation bar</option>
+            </select>
+          </div>
+          <div>
+            <Label>Long-press duration (ms)</Label>
+            <Input name="hold" type="number" min={1000} max={10000} step={100} defaultValue={state.data?.longPressMs ?? 3000} className="mt-1" />
           </div>
           <div className="md:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Saving..." : "Update security"}</Button></div>
         </form>
+      </Panel>
+      <Panel title="Sessions" description="Signed in as the administrator on this device.">
+        <p className="text-sm text-muted-foreground">{state.data?.adminEmail}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={async () => {
+            await supabase.auth.signOut({ scope: "others" });
+            toast.success("Other devices signed out");
+          }}>Revoke other sessions</Button>
+          <Button variant="destructive" size="sm" onClick={async () => {
+            await supabase.auth.signOut({ scope: "global" });
+            window.location.href = "/";
+          }}>Log out of all devices</Button>
+        </div>
       </Panel>
       <Panel title="Access history">
         <ul>
@@ -659,15 +798,27 @@ export function SocialPanel() {
   const platforms = ["youtube", "instagram", "facebook", "tiktok", "threads", "x"] as const;
   return (
     <div className="space-y-6">
-      <Panel title="Social Media Hub" description="Connection status for each platform.">
-        <ul>
+      <Panel title="Social Media Hub" description="Real OAuth status for each platform. Nothing here fakes a connection.">
+        <ul className="space-y-3">
           {platforms.map((p) => {
-            const linked = Boolean(settings?.socials?.[p]);
+            const profile = settings?.socials?.[p];
+            // Status is derived from real backend credentials only.
+            // No official API credentials configured yet -> Configuration Required.
+            const status = "Configuration Required";
             return (
-              <Row key={p} title={p.toUpperCase()} subtitle={linked ? settings?.socials?.[p] : "No profile link set"}
-                right={<span className={`rounded-full px-3 py-1 text-[11px] uppercase tracking-widest ${linked ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"}`}>
-                  {linked ? "Profile linked" : "Not linked"}
-                </span>} />
+              <li key={p} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 p-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{p.toUpperCase()}</p>
+                  <p className="truncate text-xs text-muted-foreground">{profile || "No public profile link set"}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-muted px-3 py-1 text-[10px] uppercase tracking-widest text-muted-foreground">
+                    {status}
+                  </span>
+                  <Button size="sm" variant="outline" disabled title="Add official API credentials to enable">Connect</Button>
+                  <Button size="sm" variant="ghost" disabled>Test</Button>
+                </div>
+              </li>
             );
           })}
         </ul>

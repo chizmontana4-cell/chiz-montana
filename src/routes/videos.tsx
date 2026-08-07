@@ -5,7 +5,8 @@ import { Play } from "lucide-react";
 import { SiteShell, PageHeader } from "@/components/site/site-shell";
 import { Section, EmptyState } from "@/components/site/section";
 import { Reveal } from "@/components/site/reveal";
-import { MediaImage, useMediaUrl } from "@/components/site/media-image";
+import { MediaImage } from "@/components/site/media-image";
+import { VideoPreview } from "@/components/site/video-preview";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { fetchVideos, VIDEO_CATEGORIES, type Video } from "@/lib/content";
 import { cn } from "@/lib/utils";
@@ -30,19 +31,34 @@ export const Route = createFileRoute("/videos")({
 });
 
 function VideoPlayerDialog({ video, onClose }: { video: Video | null; onClose: () => void }) {
-  const url = useMediaUrl(video?.video_url);
   return (
     <Dialog open={!!video} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-3xl border-border bg-card p-3">
         <DialogTitle className="px-1 text-sm">{video?.title}</DialogTitle>
-        {video?.external_url ? (
-          <a href={video.external_url} target="_blank" rel="noreferrer noopener" className="block p-6 text-center text-sm text-primary">
-            Open video →
+        {video && /^https?:\/\//i.test(video.video_url) ? (
+          <a href={video.external_url ?? video.video_url} target="_blank" rel="noreferrer noopener" className="block p-6 text-center text-sm text-primary">
+            Watch full video →
           </a>
-        ) : url ? (
-          <video src={url} controls autoPlay className="aspect-video w-full rounded-lg bg-black" />
         ) : (
-          <div className="aspect-video w-full animate-pulse rounded-lg bg-secondary" />
+          video && (
+            <>
+              <VideoPreview
+                path={video.video_url}
+                previewStart={video.preview_start ?? 0}
+                previewEnd={video.preview_end ?? null}
+              />
+              {video.external_url && (
+                <a
+                  href={video.external_url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="mt-3 block rounded-full bg-primary px-5 py-2.5 text-center text-xs font-bold uppercase tracking-[0.2em] text-primary-foreground"
+                >
+                  Watch full video
+                </a>
+              )}
+            </>
+          )
         )}
       </DialogContent>
     </Dialog>

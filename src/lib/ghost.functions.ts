@@ -13,14 +13,16 @@ export const getGhostConfig = createServerFn({ method: "GET" }).handler(async ()
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("admin_security")
-    .select("ghost_icon, code_hash, gesture_hash, inactivity_minutes")
+    .select("ghost_icon, code_hash, inactivity_minutes, long_press_ms, icon_position")
     .limit(1)
     .maybeSingle();
   const row = data as Record<string, unknown> | null;
   return {
     icon: (row?.ghost_icon as string) ?? "vinyl",
-    initialized: Boolean(row?.code_hash && row?.gesture_hash),
+    initialized: Boolean(row?.code_hash),
     inactivityMinutes: (row?.inactivity_minutes as number) ?? 20,
+    longPressMs: (row?.long_press_ms as number) ?? 3000,
+    iconPosition: (row?.icon_position as string) ?? "hero",
   };
 });
 
@@ -30,7 +32,6 @@ export const initGhost = createServerFn({ method: "POST" })
       .object({
         email: z.string().trim().email().max(255),
         code: z.string().min(8).max(128),
-        gesture: z.array(z.number().int().min(0).max(3)).min(4).max(8),
       })
       .parse(data),
   )
@@ -38,12 +39,12 @@ export const initGhost = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: existing } = await supabaseAdmin
       .from("admin_security")
-      .select("id, code_hash, gesture_hash")
+      .select("id, code_hash")
       .limit(1)
       .maybeSingle();
     const row = existing as Record<string, unknown> | null;
     if (!row) throw new Error("Security record missing");
-    if (row.code_hash && row.gesture_hash) return { ok: false as const, reason: "already" as const };
+    if (row.code_hash) return { ok: false as const, reason: "already" as const };
 
     const created = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
@@ -56,17 +57,15 @@ export const initGhost = createServerFn({ method: "POST" })
       userId = list?.users.find((u) => u.email?.toLowerCase() === data.email.toLowerCase())?.id;
       if (!userId) throw new Error(created.error.message);
     }
-    await supabaseAdmin.from("user_roles").upsert(
-      { user_id: userId!, role: "admin" } as never,
-      { onConflict: "user_id,role" },
-    );
+    await supabaseAdmin
+      .from("user_roles")
+      .upsert({ user_id: userId!, role: "admin" } as never, { onConflict: "user_id,role" });
 
     await supabaseAdmin
       .from("admin_security")
       .update({
         admin_email: data.email,
         code_hash: hashSecret(data.code),
-        gesture_hash: hashSecret(data.gesture.join("-")),
         failed_attempts: 0,
         locked_until: null,
       } as never)
@@ -75,43 +74,13 @@ export const initGhost = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export const verifyGesture = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) =>
-    z.object({ gesture: z.array(z.number().int().min(0).max(3)).min(1).max(12) }).parse(data),
-  )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
-      .from("admin_security")
-      .select("id, gesture_hash, locked_until")
-      .limit(1)
-      .maybeSingle();
-    const rec = row as Record<string, unknown> | null;
-    if (!rec) return { ok: false as const };
-    if (rec.locked_until && new Date(rec.locked_until as string).getTime() > Date.now()) {
-      return { ok: false as const };
-    }
-    const ok = verifySecret(data.gesture.join("-"), rec.gesture_hash as string | null);
-    await supabaseAdmin
-      .from("admin_login_events")
-      .insert({ kind: "gesture", success: ok } as never);
-    return { ok };
-  });
-
 export const ghostUnlock = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) =>
-    z
-      .object({
-        code: z.string().min(1).max(200),
-        gesture: z.array(z.number().int().min(0).max(3)).min(1).max(12),
-      })
-      .parse(data),
-  )
+  .inputValidator((data: unknown) => z.object({ code: z.string().min(1).max(200) }).parse(data))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("admin_security")
-      .select("id, admin_email, code_hash, gesture_hash, failed_attempts, locked_until")
+      .select("id, admin_email, code_hash, failed_attempts, locked_until")
       .limit(1)
       .maybeSingle();
     const rec = row as Record<string, unknown> | null;
@@ -121,10 +90,7 @@ export const ghostUnlock = createServerFn({ method: "POST" })
       return { ok: false as const, reason: "locked" as const };
     }
 
-    const gestureOk = verifySecret(data.gesture.join("-"), rec.gesture_hash as string | null);
-    const codeOk = verifySecret(data.code, rec.code_hash as string | null);
-
-    if (!gestureOk || !codeOk) {
+    if (!verifySecret(data.code, rec.code_hash as string | null)) {
       const attempts = ((rec.failed_attempts as number) ?? 0) + 1;
       await supabaseAdmin
         .from("admin_security")
@@ -174,7 +140,9 @@ export const getSecurityState = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("admin_security")
-      .select("ghost_icon, inactivity_minutes, admin_email, locked_until, failed_attempts")
+      .select(
+        "ghost_icon, inactivity_minutes, admin_email, locked_until, failed_attempts, long_press_ms, icon_position",
+      )
       .limit(1)
       .maybeSingle();
     const { data: history } = await supabaseAdmin
@@ -186,6 +154,8 @@ export const getSecurityState = createServerFn({ method: "GET" })
     return {
       icon: (s?.ghost_icon as string) ?? "vinyl",
       inactivityMinutes: (s?.inactivity_minutes as number) ?? 20,
+      longPressMs: (s?.long_press_ms as number) ?? 3000,
+      iconPosition: (s?.icon_position as string) ?? "hero",
       adminEmail: (s?.admin_email as string) ?? "",
       lockedUntil: (s?.locked_until as string) ?? null,
       failedAttempts: (s?.failed_attempts as number) ?? 0,
@@ -205,8 +175,9 @@ export const updateSecurity = createServerFn({ method: "POST" })
       .object({
         currentCode: z.string().min(1).max(200),
         newCode: z.string().min(8).max(128).optional(),
-        gesture: z.array(z.number().int().min(0).max(3)).min(4).max(8).optional(),
         icon: z.enum(["vinyl", "crown", "note", "headphones", "microphone"]).optional(),
+        iconPosition: z.enum(["hero", "footer", "nav"]).optional(),
+        longPressMs: z.number().int().min(1000).max(10000).optional(),
         inactivityMinutes: z.number().int().min(1).max(240).optional(),
       })
       .parse(data),
@@ -228,8 +199,9 @@ export const updateSecurity = createServerFn({ method: "POST" })
     }
     const patch: Record<string, unknown> = {};
     if (data.newCode) patch.code_hash = hashSecret(data.newCode);
-    if (data.gesture) patch.gesture_hash = hashSecret(data.gesture.join("-"));
     if (data.icon) patch.ghost_icon = data.icon;
+    if (data.iconPosition) patch.icon_position = data.iconPosition;
+    if (data.longPressMs) patch.long_press_ms = data.longPressMs;
     if (data.inactivityMinutes) patch.inactivity_minutes = data.inactivityMinutes;
     if (Object.keys(patch).length) {
       await supabaseAdmin.from("admin_security").update(patch as never).eq("id", rec.id as string);

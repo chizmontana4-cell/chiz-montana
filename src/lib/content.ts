@@ -7,6 +7,10 @@ export type Track = {
   description: string | null;
   audio_url: string;
   cover_url: string | null;
+  video_url: string | null;
+  artist_name: string | null;
+  preview_start: number;
+  preview_end: number | null;
   album_id: string | null;
   release_date: string | null;
   credits: string | null;
@@ -38,6 +42,8 @@ export type Video = {
   description: string | null;
   video_url: string;
   thumbnail_url: string | null;
+  preview_start: number;
+  preview_end: number | null;
   category: string;
   external_url: string | null;
   is_featured: boolean;
@@ -99,6 +105,19 @@ export const SOCIAL_PLATFORMS = [
   "threads",
   "spotify",
   "apple_music",
+] as const;
+
+/** Streaming destinations offered on releases (Music Module). */
+export const STREAMING_PLATFORMS = [
+  { value: "spotify", label: "Spotify" },
+  { value: "apple_music", label: "Apple Music" },
+  { value: "youtube_music", label: "YouTube Music" },
+  { value: "deezer", label: "Deezer" },
+  { value: "audiomack", label: "Audiomack" },
+  { value: "boomplay", label: "Boomplay" },
+  { value: "soundcloud", label: "SoundCloud" },
+  { value: "tidal", label: "Tidal" },
+  { value: "other", label: "Other platform" },
 ] as const;
 
 export const VIDEO_CATEGORIES = [
