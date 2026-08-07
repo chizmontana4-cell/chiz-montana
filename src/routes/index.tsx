@@ -124,6 +124,8 @@ function Index() {
                   path={latest.audio_url}
                   title={latest.title}
                   subtitle={latest.genre}
+                  previewStart={latest.preview_start ?? 0}
+                  previewEnd={latest.preview_end ?? null}
                 />
               </div>
             </div>
