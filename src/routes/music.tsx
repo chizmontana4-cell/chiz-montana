@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { SiteShell, PageHeader } from "@/components/site/site-shell";
 import { Section, SectionHeading, EmptyState } from "@/components/site/section";
@@ -41,9 +41,23 @@ function TrackCard({ track }: { track: Track }) {
               .join(" · ") || "Single"}
           </p>
           <StreamingLinks links={track.streaming_links} />
+          <Link
+            to="/release/$id"
+            params={{ id: track.id }}
+            className="mt-2 inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-primary"
+          >
+            Release page →
+          </Link>
         </div>
       </div>
-      <AudioPlayer className="mt-4" path={track.audio_url} title={track.title} subtitle={track.description} />
+      <AudioPlayer
+        className="mt-4"
+        path={track.audio_url}
+        title={track.title}
+        subtitle={track.description}
+        previewStart={track.preview_start ?? 0}
+        previewEnd={track.preview_end ?? null}
+      />
     </div>
   );
 }

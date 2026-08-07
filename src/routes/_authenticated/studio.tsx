@@ -3,13 +3,13 @@ import { useCallback, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   LayoutDashboard, Music, Video, Image as ImageIcon, CalendarDays, Newspaper,
-  MessageSquare, Share2, Sparkles, Settings as SettingsIcon, Shield, LogOut, Menu,
+  MessageSquare, Share2, Sparkles, Settings as SettingsIcon, Shield, LogOut, Menu, Disc3,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getSecurityState } from "@/lib/ghost.functions";
 import {
   OverviewPanel, MusicPanel, VideoPanel, GalleryPanel, EventsPanel, NewsPanel,
-  MessagesPanel, SettingsPanel, SecurityPanel, AIPanel, SocialPanel, useInactivityLogout,
+  MessagesPanel, SettingsPanel, SecurityPanel, AIPanel, SocialPanel, ReleasePanel, useInactivityLogout,
 } from "@/components/studio/panels";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ const NAV = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "music", label: "Release Center", icon: Music },
   { id: "videos", label: "Video Manager", icon: Video },
+  { id: "releases", label: "Release Manager", icon: Disc3 },
   { id: "gallery", label: "Gallery Manager", icon: ImageIcon },
   { id: "events", label: "Events Manager", icon: CalendarDays },
   { id: "news", label: "News & Posts", icon: Newspaper },
@@ -86,6 +87,7 @@ function Studio() {
           {tab === "dashboard" && <OverviewPanel />}
           {tab === "music" && <MusicPanel />}
           {tab === "videos" && <VideoPanel />}
+          {tab === "releases" && <ReleasePanel />}
           {tab === "gallery" && <GalleryPanel />}
           {tab === "events" && <EventsPanel />}
           {tab === "news" && <NewsPanel />}
