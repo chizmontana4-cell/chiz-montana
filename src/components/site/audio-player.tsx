@@ -35,9 +35,16 @@ export function AudioPlayer({
   const [time, setTime] = useState(previewStart);
   const [duration, setDuration] = useState(0);
 
+  const MAX_PREVIEW = 50;
   const start = Math.max(0, previewStart || 0);
-  const end = previewEnd && previewEnd > start ? previewEnd : duration;
-  const isPreview = start > 0 || (previewEnd != null && previewEnd > 0);
+  // Safety: the public player never plays more than the saved preview section,
+  // and never more than MAX_PREVIEW seconds of the private source file.
+  const end = Math.min(
+    previewEnd && previewEnd > start ? previewEnd : start + MAX_PREVIEW,
+    start + MAX_PREVIEW,
+    duration || Infinity,
+  );
+  const isPreview = true;
 
   useEffect(() => {
     setPlaying(false);
@@ -110,7 +117,7 @@ export function AudioPlayer({
           }}
           onTimeUpdate={(e) => {
             const el = e.currentTarget;
-            const stop = previewEnd && previewEnd > start ? previewEnd : Infinity;
+            const stop = end;
             if (el.currentTime >= stop) {
               el.pause();
               el.currentTime = start;
