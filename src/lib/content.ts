@@ -139,7 +139,20 @@ export async function fetchTracks() {
     .select("*")
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: false });
-  return ((data ?? []) as unknown as Track[]).filter((t) => t.is_published !== false);
+  // Public catalogue: a song is only public once a preview section has been cut.
+  return ((data ?? []) as unknown as Track[]).filter(
+    (t) => t.is_published !== false && !!t.preview_end && t.preview_end > (t.preview_start ?? 0),
+  );
+}
+
+/** Admin-only: every track, including private ones awaiting a preview. */
+export async function fetchAllTracks() {
+  const { data } = await supabase
+    .from("tracks")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+  return (data ?? []) as unknown as Track[];
 }
 
 export async function fetchAlbums() {
@@ -152,6 +165,19 @@ export async function fetchAlbums() {
 }
 
 export async function fetchVideos() {
+  const { data } = await supabase
+    .from("videos")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: false });
+  // Uploaded (private) videos are public only after a preview section is cut.
+  return ((data ?? []) as unknown as Video[]).filter(
+    (v) => /^https?:\/\//i.test(v.video_url) || (!!v.preview_end && v.preview_end > (v.preview_start ?? 0)),
+  );
+}
+
+/** Admin-only: every video, including private ones awaiting a preview. */
+export async function fetchAllVideos() {
   const { data } = await supabase
     .from("videos")
     .select("*")

@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { Panel, Row, StatCard } from "@/components/studio/ui";
 import { PreviewEditor } from "@/components/studio/preview-editor";
 import {
-  fetchTracks, fetchAlbums, fetchVideos, fetchPhotos, fetchEvents, fetchNews, fetchSettings,
+  fetchAllTracks, fetchAlbums, fetchAllVideos, fetchPhotos, fetchEvents, fetchNews, fetchSettings,
   PHOTO_CATEGORIES, VIDEO_CATEGORIES, SOCIAL_PLATFORMS, STREAMING_PLATFORMS,
 } from "@/lib/content";
 import { getSecurityState, updateSecurity } from "@/lib/ghost.functions";
@@ -28,8 +28,8 @@ function useRefresh() {
 
 /* ---------------- Overview ---------------- */
 export function OverviewPanel() {
-  const { data: tracks = [] } = useList("tracks", fetchTracks);
-  const { data: videos = [] } = useList("videos", fetchVideos);
+  const { data: tracks = [] } = useList("all-tracks", fetchAllTracks);
+  const { data: videos = [] } = useList("all-videos", fetchAllVideos);
   const { data: photos = [] } = useList("photos", fetchPhotos);
   const { data: events = [] } = useList("events", fetchEvents);
   const { data: messages = [] } = useQuery({
@@ -72,10 +72,11 @@ export function OverviewPanel() {
 
 /* ---------------- Release Center / Music ---------------- */
 export function MusicPanel() {
-  const { data: tracks = [] } = useList("tracks", fetchTracks);
+  const { data: tracks = [] } = useList("all-tracks", fetchAllTracks);
   const { data: albums = [] } = useList("albums", fetchAlbums);
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
+  const [cutting, setCutting] = useState<{ id: string; path: string; title: string } | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -92,7 +93,7 @@ export function MusicPanel() {
         const v = String(f.get(`link_${p.value}`) ?? "").trim();
         if (v) links[p.value] = v;
       }
-      const { error } = await supabase.from("tracks").insert({
+      const { data: created, error } = await supabase.from("tracks").insert({
         title: String(f.get("title")),
         description: String(f.get("description") || "") || null,
         audio_url,
@@ -105,11 +106,15 @@ export function MusicPanel() {
         video_url: String(f.get("video_url") || "") || null,
         streaming_links: links,
         is_featured: f.get("is_featured") === "on",
-      } as never);
+        is_published: false,
+        preview_start: 0,
+        preview_end: null,
+      } as never).select("id, title, audio_url").single();
       if (error) throw error;
-      toast.success("Release published");
+      toast.success("Song uploaded privately — now cut the public preview");
       e.currentTarget.reset();
-      refresh(["tracks"]);
+      refresh(["tracks", "all-tracks"]);
+      if (created) setCutting({ id: created.id, path: created.audio_url, title: created.title });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally { setBusy(false); }
@@ -136,11 +141,25 @@ export function MusicPanel() {
     if (!confirm("Delete this release?")) return;
     for (const p of paths) await removeMedia(p);
     await supabase.from("tracks").delete().eq("id", id);
-    refresh(["tracks"]);
+    refresh(["tracks", "all-tracks"]);
   }
 
   return (
     <div className="space-y-6">
+      {cutting && (
+        <Panel title="Preview cutter" description="Select the section fans hear. The full song stays private until you save a preview.">
+          <PreviewEditor
+            table="tracks"
+            id={cutting.id}
+            path={cutting.path}
+            title={cutting.title}
+            initialStart={0}
+            initialEnd={null}
+            onSaved={() => { setCutting(null); refresh(["tracks", "all-tracks"]); }}
+            onCancel={() => setCutting(null)}
+          />
+        </Panel>
+      )}
       <Panel title="Release Center" description="Upload a song with artwork, credits, lyrics and streaming links.">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2"><Label>Title</Label><Input name="title" required className="mt-1" /></div>
@@ -174,7 +193,10 @@ export function MusicPanel() {
             <input type="checkbox" name="is_featured" /> Feature as latest release
           </label>
           <div className="md:col-span-2">
-            <Button type="submit" disabled={busy}>{busy ? "Publishing..." : "Publish Release"}</Button>
+            <Button type="submit" disabled={busy}>{busy ? "Uploading..." : "Upload & cut preview"}</Button>
+            <p className="mt-2 text-xs text-muted-foreground">
+              The full song is stored privately. It only appears publicly after you save a preview section.
+            </p>
           </div>
         </form>
       </Panel>
@@ -198,7 +220,8 @@ export function MusicPanel() {
       <Panel title="Your catalogue">
         <ul>
           {tracks.map((t) => (
-            <Row key={t.id} title={t.title} subtitle={t.genre}
+            <Row key={t.id} title={t.title}
+              subtitle={t.preview_end ? `${t.genre ?? "Release"} · Public preview ${Math.round(t.preview_start)}s–${Math.round(t.preview_end)}s` : "Private — preview not cut yet"}
               right={<Button size="icon" variant="ghost" onClick={() => del(t.id, [t.audio_url, t.cover_url])}><Trash2 className="h-4 w-4 text-destructive" /></Button>} />
           ))}
           {tracks.length === 0 && <p className="text-sm text-muted-foreground">No releases yet.</p>}
@@ -210,7 +233,7 @@ export function MusicPanel() {
 
 /* ---------------- Release Manager (preview editor + links) ---------------- */
 export function ReleasePanel() {
-  const { data: tracks = [] } = useList("tracks", fetchTracks);
+  const { data: tracks = [] } = useList("all-tracks", fetchAllTracks);
   const refresh = useRefresh();
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -228,7 +251,7 @@ export function ReleasePanel() {
       .eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Release links updated");
-    refresh(["tracks"]);
+    refresh(["tracks", "all-tracks"]);
   }
 
   return (
@@ -245,7 +268,7 @@ export function ReleasePanel() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{t.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    Preview {t.preview_end ? `${Math.round(t.preview_start)}s – ${Math.round(t.preview_end)}s` : "not set (full song plays)"}
+                    {t.preview_end ? `Public preview ${Math.round(t.preview_start)}s – ${Math.round(t.preview_end)}s` : "Private — no preview cut yet, not visible on the site"}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -271,7 +294,8 @@ export function ReleasePanel() {
                     title="Audio preview"
                     initialStart={t.preview_start ?? 0}
                     initialEnd={t.preview_end ?? null}
-                    onSaved={() => refresh(["tracks"])}
+                    onSaved={() => refresh(["tracks", "all-tracks"])}
+                    onCancel={() => setOpenId(null)}
                   />
                   <form onSubmit={(e) => saveLinks(t.id, e)} className="grid gap-3 md:grid-cols-2">
                     {STREAMING_PLATFORMS.map((p) => (
@@ -298,10 +322,11 @@ export function ReleasePanel() {
 
 /* ---------------- Videos ---------------- */
 export function VideoPanel() {
-  const { data: videos = [] } = useList("videos", fetchVideos);
+  const { data: videos = [] } = useList("all-videos", fetchAllVideos);
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [cutting, setCutting] = useState<{ id: string; path: string; title: string } | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -314,7 +339,7 @@ export function VideoPanel() {
       const video_url = file && file.size ? await uploadMedia(file, "videos") : external;
       const thumbFile = f.get("thumb") as File;
       const thumbnail_url = thumbFile && thumbFile.size ? await uploadMedia(thumbFile, "thumbnails") : null;
-      const { error } = await supabase.from("videos").insert({
+      const { data: created, error } = await supabase.from("videos").insert({
         title: String(f.get("title")),
         description: String(f.get("description") || "") || null,
         video_url,
@@ -322,11 +347,18 @@ export function VideoPanel() {
         thumbnail_url,
         category: String(f.get("category") || "music-video"),
         is_featured: f.get("is_featured") === "on",
-      } as never);
+        preview_start: 0,
+        preview_end: null,
+      } as never).select("id, title, video_url").single();
       if (error) throw error;
-      toast.success("Video published");
       e.currentTarget.reset();
-      refresh(["videos"]);
+      refresh(["videos", "all-videos"]);
+      if (created && !/^https?:\/\//i.test(created.video_url)) {
+        toast.success("Video uploaded privately — now cut the public preview");
+        setCutting({ id: created.id, path: created.video_url, title: created.title });
+      } else {
+        toast.success("Video link saved");
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally { setBusy(false); }
@@ -334,6 +366,20 @@ export function VideoPanel() {
 
   return (
     <div className="space-y-6">
+      {cutting && (
+        <Panel title="Preview cutter" description="Select the section shown publicly. The full video stays private.">
+          <PreviewEditor
+            table="videos"
+            id={cutting.id}
+            path={cutting.path}
+            title={cutting.title}
+            initialStart={0}
+            initialEnd={null}
+            onSaved={() => { setCutting(null); refresh(["videos", "all-videos"]); }}
+            onCancel={() => setCutting(null)}
+          />
+        </Panel>
+      )}
       <Panel title="Upload video" description="Full video stays private. Paste the full-video link fans should open.">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2"><Label>Title</Label><Input name="title" required className="mt-1" /></div>
@@ -359,7 +405,7 @@ export function VideoPanel() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{v.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    {v.category} · Preview {v.preview_end ? `${Math.round(v.preview_start)}s – ${Math.round(v.preview_end)}s` : "not set"}
+                    {v.category} · {v.preview_end ? `Public preview ${Math.round(v.preview_start)}s – ${Math.round(v.preview_end)}s` : /^https?:\/\//i.test(v.video_url) ? "External link" : "Private — preview not cut yet"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -371,7 +417,7 @@ export function VideoPanel() {
                   <Button size="icon" variant="ghost" onClick={async () => {
                     if (!confirm("Delete video?")) return;
                     await removeMedia(v.video_url); await removeMedia(v.thumbnail_url);
-                    await supabase.from("videos").delete().eq("id", v.id); refresh(["videos"]);
+                    await supabase.from("videos").delete().eq("id", v.id); refresh(["videos", "all-videos"]);
                   }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </div>
               </div>
@@ -384,7 +430,8 @@ export function VideoPanel() {
                     title="Website preview section"
                     initialStart={v.preview_start ?? 0}
                     initialEnd={v.preview_end ?? null}
-                    onSaved={() => refresh(["videos"])}
+                    onSaved={() => refresh(["videos", "all-videos"])}
+                    onCancel={() => setOpenId(null)}
                   />
                 </div>
               )}
