@@ -76,6 +76,7 @@ export function MusicPanel() {
   const { data: albums = [] } = useList("albums", fetchAlbums);
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
+  const [cutting, setCutting] = useState<{ id: string; path: string; title: string } | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -92,7 +93,7 @@ export function MusicPanel() {
         const v = String(f.get(`link_${p.value}`) ?? "").trim();
         if (v) links[p.value] = v;
       }
-      const { error } = await supabase.from("tracks").insert({
+      const { data: created, error } = await supabase.from("tracks").insert({
         title: String(f.get("title")),
         description: String(f.get("description") || "") || null,
         audio_url,
@@ -105,11 +106,15 @@ export function MusicPanel() {
         video_url: String(f.get("video_url") || "") || null,
         streaming_links: links,
         is_featured: f.get("is_featured") === "on",
-      } as never);
+        is_published: false,
+        preview_start: 0,
+        preview_end: null,
+      } as never).select("id, title, audio_url").single();
       if (error) throw error;
-      toast.success("Release published");
+      toast.success("Song uploaded privately — now cut the public preview");
       e.currentTarget.reset();
       refresh(["tracks"]);
+      if (created) setCutting({ id: created.id, path: created.audio_url, title: created.title });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally { setBusy(false); }
@@ -141,6 +146,20 @@ export function MusicPanel() {
 
   return (
     <div className="space-y-6">
+      {cutting && (
+        <Panel title="Preview cutter" description="Select the section fans hear. The full song stays private until you save a preview.">
+          <PreviewEditor
+            table="tracks"
+            id={cutting.id}
+            path={cutting.path}
+            title={cutting.title}
+            initialStart={0}
+            initialEnd={null}
+            onSaved={() => { setCutting(null); refresh(["tracks"]); }}
+            onCancel={() => setCutting(null)}
+          />
+        </Panel>
+      )}
       <Panel title="Release Center" description="Upload a song with artwork, credits, lyrics and streaming links.">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2"><Label>Title</Label><Input name="title" required className="mt-1" /></div>
@@ -174,7 +193,10 @@ export function MusicPanel() {
             <input type="checkbox" name="is_featured" /> Feature as latest release
           </label>
           <div className="md:col-span-2">
-            <Button type="submit" disabled={busy}>{busy ? "Publishing..." : "Publish Release"}</Button>
+            <Button type="submit" disabled={busy}>{busy ? "Uploading..." : "Upload & cut preview"}</Button>
+            <p className="mt-2 text-xs text-muted-foreground">
+              The full song is stored privately. It only appears publicly after you save a preview section.
+            </p>
           </div>
         </form>
       </Panel>
