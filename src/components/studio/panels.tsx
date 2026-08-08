@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { Panel, Row, StatCard } from "@/components/studio/ui";
 import { PreviewEditor } from "@/components/studio/preview-editor";
 import {
-  fetchTracks, fetchAlbums, fetchVideos, fetchPhotos, fetchEvents, fetchNews, fetchSettings,
+  fetchTracks, fetchAllTracks, fetchAlbums, fetchVideos, fetchAllVideos, fetchPhotos, fetchEvents, fetchNews, fetchSettings,
   PHOTO_CATEGORIES, VIDEO_CATEGORIES, SOCIAL_PLATFORMS, STREAMING_PLATFORMS,
 } from "@/lib/content";
 import { getSecurityState, updateSecurity } from "@/lib/ghost.functions";
@@ -28,8 +28,8 @@ function useRefresh() {
 
 /* ---------------- Overview ---------------- */
 export function OverviewPanel() {
-  const { data: tracks = [] } = useList("tracks", fetchTracks);
-  const { data: videos = [] } = useList("videos", fetchVideos);
+  const { data: tracks = [] } = useList("all-tracks", fetchAllTracks);
+  const { data: videos = [] } = useList("all-videos", fetchAllVideos);
   const { data: photos = [] } = useList("photos", fetchPhotos);
   const { data: events = [] } = useList("events", fetchEvents);
   const { data: messages = [] } = useQuery({
@@ -72,7 +72,7 @@ export function OverviewPanel() {
 
 /* ---------------- Release Center / Music ---------------- */
 export function MusicPanel() {
-  const { data: tracks = [] } = useList("tracks", fetchTracks);
+  const { data: tracks = [] } = useList("all-tracks", fetchAllTracks);
   const { data: albums = [] } = useList("albums", fetchAlbums);
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
@@ -113,7 +113,7 @@ export function MusicPanel() {
       if (error) throw error;
       toast.success("Song uploaded privately — now cut the public preview");
       e.currentTarget.reset();
-      refresh(["tracks"]);
+      refresh(["tracks", "all-tracks"]);
       if (created) setCutting({ id: created.id, path: created.audio_url, title: created.title });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
@@ -141,7 +141,7 @@ export function MusicPanel() {
     if (!confirm("Delete this release?")) return;
     for (const p of paths) await removeMedia(p);
     await supabase.from("tracks").delete().eq("id", id);
-    refresh(["tracks"]);
+    refresh(["tracks", "all-tracks"]);
   }
 
   return (
@@ -155,7 +155,7 @@ export function MusicPanel() {
             title={cutting.title}
             initialStart={0}
             initialEnd={null}
-            onSaved={() => { setCutting(null); refresh(["tracks"]); }}
+            onSaved={() => { setCutting(null); refresh(["tracks", "all-tracks"]); }}
             onCancel={() => setCutting(null)}
           />
         </Panel>
@@ -232,7 +232,7 @@ export function MusicPanel() {
 
 /* ---------------- Release Manager (preview editor + links) ---------------- */
 export function ReleasePanel() {
-  const { data: tracks = [] } = useList("tracks", fetchTracks);
+  const { data: tracks = [] } = useList("all-tracks", fetchAllTracks);
   const refresh = useRefresh();
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -250,7 +250,7 @@ export function ReleasePanel() {
       .eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("Release links updated");
-    refresh(["tracks"]);
+    refresh(["tracks", "all-tracks"]);
   }
 
   return (
@@ -293,7 +293,7 @@ export function ReleasePanel() {
                     title="Audio preview"
                     initialStart={t.preview_start ?? 0}
                     initialEnd={t.preview_end ?? null}
-                    onSaved={() => refresh(["tracks"])}
+                    onSaved={() => refresh(["tracks", "all-tracks"])}
                   />
                   <form onSubmit={(e) => saveLinks(t.id, e)} className="grid gap-3 md:grid-cols-2">
                     {STREAMING_PLATFORMS.map((p) => (
@@ -320,7 +320,7 @@ export function ReleasePanel() {
 
 /* ---------------- Videos ---------------- */
 export function VideoPanel() {
-  const { data: videos = [] } = useList("videos", fetchVideos);
+  const { data: videos = [] } = useList("all-videos", fetchAllVideos);
   const refresh = useRefresh();
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -348,7 +348,7 @@ export function VideoPanel() {
       if (error) throw error;
       toast.success("Video published");
       e.currentTarget.reset();
-      refresh(["videos"]);
+      refresh(["videos", "all-videos"]);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally { setBusy(false); }
@@ -393,7 +393,7 @@ export function VideoPanel() {
                   <Button size="icon" variant="ghost" onClick={async () => {
                     if (!confirm("Delete video?")) return;
                     await removeMedia(v.video_url); await removeMedia(v.thumbnail_url);
-                    await supabase.from("videos").delete().eq("id", v.id); refresh(["videos"]);
+                    await supabase.from("videos").delete().eq("id", v.id); refresh(["videos", "all-videos"]);
                   }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </div>
               </div>
@@ -406,7 +406,7 @@ export function VideoPanel() {
                     title="Website preview section"
                     initialStart={v.preview_start ?? 0}
                     initialEnd={v.preview_end ?? null}
-                    onSaved={() => refresh(["videos"])}
+                    onSaved={() => refresh(["videos", "all-videos"])}
                   />
                 </div>
               )}
