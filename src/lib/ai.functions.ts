@@ -20,15 +20,30 @@ export const askAssistant = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
-    const key = process.env["LOVABLE_API_KEY"];
+    // Portable provider selection.
+    // Preferred (your own account): set AI_API_KEY, and optionally AI_BASE_URL
+    // (default https://api.openai.com/v1) and AI_MODEL.
+    // Fallback: Lovable AI Gateway while you build inside Lovable.
+    const ownKey = process.env["AI_API_KEY"];
+    const lovableKey = process.env["LOVABLE_API_KEY"];
+    const useOwn = Boolean(ownKey);
+    const key = ownKey ?? lovableKey;
     if (!key) throw new Error("AI is not configured");
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const baseUrl = useOwn
+      ? (process.env["AI_BASE_URL"] ?? "https://api.openai.com/v1")
+      : "https://ai.gateway.lovable.dev/v1";
+    const model = process.env["AI_MODEL"] ?? (useOwn ? "gpt-4o-mini" : "openai/gpt-5.6-sol");
+
+    const res = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+      headers: {
+        "Content-Type": "application/json",
+        ...(useOwn ? { Authorization: `Bearer ${key}` } : { "Lovable-API-Key": key }),
+      },
       body: JSON.stringify({
-        model: "openai/gpt-5.6-sol",
-        reasoning_effort: "none",
+        model,
+        ...(useOwn ? {} : { reasoning_effort: "none" }),
         messages: [
           {
             role: "system",
