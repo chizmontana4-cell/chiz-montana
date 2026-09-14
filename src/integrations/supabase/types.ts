@@ -96,6 +96,7 @@ export type Database = {
           description: string | null
           id: string
           is_featured: boolean
+          is_published: boolean
           release_date: string | null
           sort_order: number
           streaming_links: Json
@@ -108,6 +109,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_featured?: boolean
+          is_published?: boolean
           release_date?: string | null
           sort_order?: number
           streaming_links?: Json
@@ -120,6 +122,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_featured?: boolean
+          is_published?: boolean
           release_date?: string | null
           sort_order?: number
           streaming_links?: Json
@@ -249,6 +252,7 @@ export type Database = {
           created_at: string
           id: string
           image_url: string
+          is_published: boolean
           sort_order: number
           updated_at: string
         }
@@ -258,6 +262,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url: string
+          is_published?: boolean
           sort_order?: number
           updated_at?: string
         }
@@ -267,6 +272,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string
+          is_published?: boolean
           sort_order?: number
           updated_at?: string
         }
