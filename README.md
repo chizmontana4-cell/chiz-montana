@@ -1,14 +1,18 @@
-# Welcome to your Lovable project
+# Chiz Montana Hub
+
+Can you create a professional website for piss for my personal brand artist which will give me an administration dashboard where I will be able to upload my videos my music it will be just like a future use you know but what exactly must be own it right now the name of the words the name of the website is " Chiz Montana"  that's the artist name noe can you create any professional but you don't put any demo things make it just like empty everything should be new so that it's it's not going to look like fake one so that I can able so that I can be able to add my things there
 
 This project was built with [Lovable](https://lovable.dev).
 
+**Live app**: https://chiz-montana.lovable.app
+
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/87c12d4a-b785-4a4c-a1d9-2ac8b6d1f425).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +24,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
