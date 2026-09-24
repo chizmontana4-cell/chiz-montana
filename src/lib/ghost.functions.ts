@@ -211,3 +211,56 @@ export const updateSecurity = createServerFn({ method: "POST" })
       .insert({ kind: "security_update", success: true } as never);
     return { ok: true as const };
   });
+
+/**
+ * Recovery step 1: email a one-time sign-in link to the registered admin email.
+ * Always returns ok so the response never reveals whether an email matches.
+ */
+export const requestGhostRecovery = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({ email: z.string().trim().email().max(255), redirectTo: z.string().url().max(500) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin
+      .from("admin_security")
+      .select("admin_email")
+      .limit(1)
+      .maybeSingle();
+    const adminEmail = ((row as Record<string, unknown> | null)?.admin_email as string | undefined) ?? "";
+    await supabaseAdmin
+      .from("admin_login_events")
+      .insert({ kind: "recovery_request", success: false } as never);
+    if (adminEmail && adminEmail.toLowerCase() === data.email.toLowerCase()) {
+      const origin = new URL(data.redirectTo).origin;
+      await publicServerClient().auth.signInWithOtp({
+        email: adminEmail,
+        options: { shouldCreateUser: false, emailRedirectTo: `${origin}/recover` },
+      });
+    }
+    return { ok: true as const };
+  });
+
+/** Recovery step 2: signed-in admin (via emailed link) sets a new access code. */
+export const resetAccessCode = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ newCode: z.string().min(8).max(128) }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    } as never);
+    if (!isAdmin) return { ok: false as const };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin.from("admin_security").select("id").limit(1).maybeSingle();
+    const id = (row as Record<string, unknown> | null)?.id as string | undefined;
+    if (!id) return { ok: false as const };
+    await supabaseAdmin
+      .from("admin_security")
+      .update({ code_hash: hashSecret(data.newCode), failed_attempts: 0, locked_until: null } as never)
+      .eq("id", id);
+    await supabaseAdmin
+      .from("admin_login_events")
+      .insert({ kind: "recovery_reset", success: true } as never);
+    return { ok: true as const };
+  });

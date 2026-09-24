@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VideosRouteImport } from './routes/videos'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as RecoverRouteImport } from './routes/recover'
 import { Route as MusicRouteImport } from './routes/music'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as GalleryRouteImport } from './routes/gallery'
@@ -34,6 +35,11 @@ const VideosRoute = VideosRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecoverRoute = RecoverRouteImport.update({
+  id: '/recover',
+  path: '/recover',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MusicRoute = MusicRouteImport.update({
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/gallery': typeof GalleryRoute
   '/mcp': typeof McpRoute
   '/music': typeof MusicRoute
+  '/recover': typeof RecoverRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/gallery': typeof GalleryRoute
   '/mcp': typeof McpRoute
   '/music': typeof MusicRoute
+  '/recover': typeof RecoverRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/gallery': typeof GalleryRoute
   '/mcp': typeof McpRoute
   '/music': typeof MusicRoute
+  '/recover': typeof RecoverRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/videos': typeof VideosRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
@@ -172,6 +181,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/mcp'
     | '/music'
+    | '/recover'
     | '/sitemap.xml'
     | '/videos'
     | '/.mcp/list-tools'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/mcp'
     | '/music'
+    | '/recover'
     | '/sitemap.xml'
     | '/videos'
     | '/.mcp/list-tools'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/mcp'
     | '/music'
+    | '/recover'
     | '/sitemap.xml'
     | '/videos'
     | '/.mcp/list-tools'
@@ -226,6 +238,7 @@ export interface RootRouteChildren {
   GalleryRoute: typeof GalleryRoute
   McpRoute: typeof McpRoute
   MusicRoute: typeof MusicRoute
+  RecoverRoute: typeof RecoverRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   VideosRoute: typeof VideosRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
@@ -249,6 +262,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recover': {
+      id: '/recover'
+      path: '/recover'
+      fullPath: '/recover'
+      preLoaderRoute: typeof RecoverRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/music': {
@@ -373,6 +393,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalleryRoute: GalleryRoute,
   McpRoute: McpRoute,
   MusicRoute: MusicRoute,
+  RecoverRoute: RecoverRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   VideosRoute: VideosRoute,
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
