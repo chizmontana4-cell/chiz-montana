@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Disc3, Crown, Music2, Headphones, Mic2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { getGhostConfig, ghostUnlock, initGhost } from "@/lib/ghost.functions";
+import { getGhostConfig, ghostUnlock, initGhost, requestGhostRecovery } from "@/lib/ghost.functions";
 import { cn } from "@/lib/utils";
 
 const ICONS = {
@@ -15,7 +15,7 @@ const ICONS = {
   microphone: Mic2,
 } as const;
 
-type Stage = "idle" | "code" | "setup";
+type Stage = "idle" | "code" | "setup" | "recover";
 
 /**
  * Hidden entrance: press & hold the decorative icon for the configured duration
@@ -30,6 +30,8 @@ export function GhostTrigger({ className }: { className?: string }) {
   });
   const unlock = useServerFn(ghostUnlock);
   const init = useServerFn(initGhost);
+  const recover = useServerFn(requestGhostRecovery);
+  const [sent, setSent] = useState(false);
 
   const [stage, setStage] = useState<Stage>("idle");
   const [code, setCode] = useState("");
@@ -112,6 +114,20 @@ export function GhostTrigger({ className }: { className?: string }) {
     }
   }
 
+  async function submitRecover(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await recover({ data: { email, redirectTo: window.location.origin } });
+      setSent(true);
+    } catch {
+      setError("Could not send link. Try again later.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submitSetup(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -186,6 +202,45 @@ export function GhostTrigger({ className }: { className?: string }) {
                 >
                   {busy ? "Verifying" : "Enter"}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => { setStage("recover"); setSent(false); setError(""); }}
+                  className="mt-4 text-[11px] uppercase tracking-[0.25em] text-muted-foreground hover:text-primary"
+                >
+                  Forgot code?
+                </button>
+              </form>
+            )}
+
+            {stage === "recover" && (
+              <form onSubmit={submitRecover} className="text-center">
+                <p className="text-[11px] uppercase tracking-[0.4em] text-primary">Recovery</p>
+                <h2 className="display mt-3 text-2xl">Reset Access Code</h2>
+                {sent ? (
+                  <p className="mt-5 text-sm text-muted-foreground">
+                    If that email is registered, a secure link has been sent. Open it on this device to set a new code.
+                  </p>
+                ) : (
+                  <>
+                    <input
+                      type="email"
+                      required
+                      autoFocus
+                      placeholder="Admin email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="mt-5 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center text-sm outline-none focus:border-primary"
+                    />
+                    {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
+                    <button
+                      type="submit"
+                      disabled={busy || !email}
+                      className="mt-5 w-full rounded-full bg-primary px-6 py-3 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground disabled:opacity-50"
+                    >
+                      {busy ? "Sending" : "Send Link"}
+                    </button>
+                  </>
+                )}
               </form>
             )}
 
