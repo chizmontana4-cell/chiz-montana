@@ -119,8 +119,9 @@ export function GhostTrigger({ className }: { className?: string }) {
     setBusy(true);
     setError("");
     try {
-      await recover({ data: { email, redirectTo: window.location.origin } });
-      setSent(true);
+      const res = await recover({ data: { email, redirectTo: window.location.origin } });
+      if (res.ok) setSent(true);
+      else setError(res.reason === "wait" ? "Please wait a minute before requesting another link." : "Could not send link. Try again later.");
     } catch {
       setError("Could not send link. Try again later.");
     } finally {
