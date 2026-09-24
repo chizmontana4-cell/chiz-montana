@@ -233,10 +233,15 @@ export const requestGhostRecovery = createServerFn({ method: "POST" })
       .insert({ kind: "recovery_request", success: false } as never);
     if (adminEmail && adminEmail.toLowerCase() === data.email.toLowerCase()) {
       const origin = new URL(data.redirectTo).origin;
-      await publicServerClient().auth.signInWithOtp({
+      const { error } = await publicServerClient().auth.signInWithOtp({
         email: adminEmail,
         options: { shouldCreateUser: false, emailRedirectTo: `${origin}/recover` },
       });
+      if (error) {
+        console.error("[recovery] email send failed:", error.status, error.code);
+        if (error.status === 429) return { ok: false as const, reason: "wait" as const };
+        return { ok: false as const, reason: "send" as const };
+      }
     }
     return { ok: true as const };
   });
