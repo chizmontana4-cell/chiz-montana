@@ -218,7 +218,7 @@ export const updateSecurity = createServerFn({ method: "POST" })
  */
 export const requestGhostRecovery = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
-    z.object({ email: z.string().trim().email().max(255), redirectTo: z.string().url().max(500) }).parse(data),
+    z.object({ email: z.string().trim().email().max(255) }).parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -232,10 +232,12 @@ export const requestGhostRecovery = createServerFn({ method: "POST" })
       .from("admin_login_events")
       .insert({ kind: "recovery_request", success: false } as never);
     if (adminEmail && adminEmail.toLowerCase() === data.email.toLowerCase()) {
-      const origin = new URL(data.redirectTo).origin;
       const { error } = await publicServerClient().auth.signInWithOtp({
         email: adminEmail,
-        options: { shouldCreateUser: false, emailRedirectTo: `${origin}/recover` },
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: "https://chiz-montana.lovable.app/recover",
+        },
       });
       if (error) {
         console.error("[recovery] email send failed:", error.status, error.code);
