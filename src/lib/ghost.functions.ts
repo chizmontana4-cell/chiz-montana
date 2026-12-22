@@ -78,13 +78,14 @@ export const getSecurityState = createServerFn({ method: "GET" })
       _role: "admin",
     } as never);
     if (roleError || !isAdmin) throw new Error("Administrator access required");
-    const { data, error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
       .from("admin_security")
       .select("ghost_icon, inactivity_minutes, locked_until, failed_attempts, long_press_ms, icon_position")
       .limit(1)
       .maybeSingle();
     if (error) throw new Error("Could not load security settings");
-    const { data: history, error: historyError } = await context.supabase
+    const { data: history, error: historyError } = await supabaseAdmin
       .from("admin_login_events")
       .select("*")
       .order("created_at", { ascending: false })
