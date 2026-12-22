@@ -222,7 +222,7 @@ export function GhostTrigger({ className }: { className?: string }) {
                   onClick={() => { setStage("recover"); setSent(false); setError(""); }}
                   className="mt-4 text-[11px] uppercase tracking-[0.25em] text-muted-foreground hover:text-primary"
                 >
-                  Forgot code?
+                  Forgot password?
                 </button>
               </form>
             )}
@@ -230,10 +230,10 @@ export function GhostTrigger({ className }: { className?: string }) {
             {stage === "recover" && (
               <form onSubmit={submitRecover} className="text-center">
                 <p className="text-[11px] uppercase tracking-[0.4em] text-primary">Recovery</p>
-                <h2 className="display mt-3 text-2xl">Reset Access Code</h2>
+                <h2 className="display mt-3 text-2xl">Reset Password</h2>
                 {sent ? (
                   <p className="mt-5 text-sm text-muted-foreground">
-                    If that email is registered, a secure link has been sent. Open it on this device to set a new code.
+                    If that email is registered, a secure link has been sent. Open it on this device to set a new password.
                   </p>
                 ) : (
                   <>
