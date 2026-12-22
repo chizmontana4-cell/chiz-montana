@@ -3,8 +3,9 @@ name: Verify admin authentication changes
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [feature/email-password-admin-auth]
+concurrency:
+  group: verify-admin-auth-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
