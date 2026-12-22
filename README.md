@@ -24,3 +24,7 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Administrator access
+
+The private studio uses Supabase email/password authentication. The first administrator is invited to the approved admin mailbox; the invitation link is used to set the password. Studio settings and login history are available only to accounts with the `admin` role. Keep all server-side Supabase secret keys in Cloudflare Worker secrets, never in source control.

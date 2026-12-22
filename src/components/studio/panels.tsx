@@ -15,7 +15,7 @@ import {
   fetchAllTracks, fetchAlbums, fetchAllVideos, fetchPhotos, fetchEvents, fetchNews, fetchSettings,
   PHOTO_CATEGORIES, VIDEO_CATEGORIES, SOCIAL_PLATFORMS, STREAMING_PLATFORMS,
 } from "@/lib/content";
-import { getSecurityState, updateSecurity } from "@/lib/ghost.functions";
+import { getSecurityState, updateAdminCredentials, updateSecurity } from "@/lib/ghost.functions";
 import { askAssistant } from "@/lib/ai.functions";
 
 function useList<T>(key: string, fn: () => Promise<T>) {
@@ -701,6 +701,7 @@ export function SettingsPanel() {
 export function SecurityPanel() {
   const state = useQuery({ queryKey: ["security"], queryFn: () => getSecurityState() });
   const save = useServerFn(updateSecurity);
+  const saveCredentials = useServerFn(updateAdminCredentials);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -710,15 +711,13 @@ export function SecurityPanel() {
     try {
       const res = await save({
         data: {
-          currentCode: String(f.get("current")),
-          newCode: String(f.get("next") || "") || undefined,
           icon: (String(f.get("icon")) || undefined) as never,
           iconPosition: (String(f.get("position")) || undefined) as never,
           longPressMs: Number(f.get("hold")) || undefined,
           inactivityMinutes: Number(f.get("inactivity")) || undefined,
         },
       });
-      if (!res.ok) toast.error("Current access code is incorrect");
+      if (!res.ok) toast.error("Could not update security");
       else { toast.success("Security updated"); state.refetch(); }
     } catch {
       toast.error("Could not update security");
@@ -727,10 +726,8 @@ export function SecurityPanel() {
 
   return (
     <div className="space-y-6">
-      <Panel title="Security" description="Access code, hidden icon, long-press duration, auto-logout and sessions.">
+      <Panel title="Security" description="Hidden icon, long-press duration and automatic logout.">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-          <div><Label>Current access code</Label><Input name="current" type="password" required className="mt-1" /></div>
-          <div><Label>New access code (optional)</Label><Input name="next" type="password" minLength={8} className="mt-1" /></div>
           <div>
             <Label>Hidden icon</Label>
             <select name="icon" defaultValue={state.data?.icon ?? "vinyl"} className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm">
@@ -755,6 +752,34 @@ export function SecurityPanel() {
             <Input name="hold" type="number" min={1000} max={10000} step={100} defaultValue={state.data?.longPressMs ?? 3000} className="mt-1" />
           </div>
           <div className="md:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Saving..." : "Update security"}</Button></div>
+        </form>
+      </Panel>
+      <Panel title="Admin account" description="Change your password immediately. Email changes take effect only after you confirm the verification links.">
+        <form className="grid gap-3 md:grid-cols-2" onSubmit={async (e) => {
+          e.preventDefault();
+          const accountForm = e.currentTarget;
+          const form = new FormData(accountForm);
+          const nextEmail = String(form.get("accountEmail") || "").trim();
+          const nextPassword = String(form.get("accountPassword") || "");
+          try {
+            const result = await saveCredentials({ data: {
+              email: nextEmail && nextEmail.toLowerCase() !== (state.data?.adminEmail ?? "").toLowerCase()
+                ? nextEmail
+                : undefined,
+              password: nextPassword || undefined,
+            } });
+            toast.success(result.emailConfirmationRequired
+              ? "Password saved. Confirm the email change using the links sent by Supabase."
+              : "Admin password updated.");
+            state.refetch();
+            accountForm.reset();
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Could not update account");
+          }
+        }}>
+          <div><Label>Admin email</Label><Input name="accountEmail" type="email" defaultValue={state.data?.adminEmail ?? ""} className="mt-1" /></div>
+          <div><Label>New password (optional, 8+ characters)</Label><Input name="accountPassword" type="password" minLength={8} autoComplete="new-password" className="mt-1" /></div>
+          <div className="md:col-span-2"><Button type="submit">Update admin account</Button></div>
         </form>
       </Panel>
       <Panel title="Sessions" description="Signed in as the administrator on this device.">
