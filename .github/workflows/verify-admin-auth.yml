@@ -22,6 +22,9 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit
+      - uses: oven-sh/setup-bun@v2
+      - name: Refresh Bun lockfile
+        run: bun install
       - name: Dependency security audit
         run: |
           npm audit --audit-level=low --json > npm-audit-report.json || { cat npm-audit-report.json; exit 1; }
@@ -37,3 +40,16 @@ jobs:
           SUPABASE_PROJECT_ID: ci-placeholder
       - name: TypeScript check
         run: npx tsc --noEmit
+
+      - name: Commit refreshed Bun lockfile on main
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bun.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh Bun lockfile for patched dependencies"
+            git stash push --include-untracked -m "generated build files"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
