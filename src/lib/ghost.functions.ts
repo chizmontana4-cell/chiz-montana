@@ -26,14 +26,11 @@ export const getGhostConfig = createServerFn({ method: "GET" }).handler(async ()
   };
 });
 
+const INITIAL_ADMIN_EMAIL = "chiz.montana.artist@gmail.com";
+
 export const initGhost = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
-    z
-      .object({
-        email: z.string().trim().email().max(255),
-        password: z.string().min(8).max(128),
-      })
-      .parse(data),
+    z.object({ email: z.string().trim().email().max(255) }).parse(data),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -45,31 +42,36 @@ export const initGhost = createServerFn({ method: "POST" })
     const row = existing as Record<string, unknown> | null;
     if (!row) throw new Error("Security record missing");
     if (row.admin_email) return { ok: false as const, reason: "already" as const };
-
-    const created = await supabaseAdmin.auth.admin.createUser({
-      email: data.email,
-      password: data.password,
-      email_confirm: true,
-    });
-    let userId = created.data.user?.id;
-    if (created.error && !userId) {
-      const { data: list } = await supabaseAdmin.auth.admin.listUsers();
-      userId = list?.users.find((u) => u.email?.toLowerCase() === data.email.toLowerCase())?.id;
-      if (!userId) throw new Error(created.error.message);
+    if (data.email.toLowerCase() !== INITIAL_ADMIN_EMAIL) {
+      throw new Error("Initial administrator email is not authorized");
     }
-    await supabaseAdmin
-      .from("user_roles")
-      .upsert({ user_id: userId!, role: "admin" } as never, { onConflict: "user_id,role" });
 
-    await supabaseAdmin
+    // Never accept a password from an unauthenticated first-time setup request.
+    // Send an invitation to the pre-approved mailbox; only its owner can accept it
+    // and choose the password through the recovery page.
+    const invited = await supabaseAdmin.auth.admin.inviteUserByEmail(INITIAL_ADMIN_EMAIL, {
+      redirectTo: "https://chiz-montana.chiz-montana.workers.dev/recover",
+    });
+    if (invited.error || !invited.data.user) {
+      throw new Error(invited.error?.message ?? "Could not send administrator invitation");
+    }
+
+    const { error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .upsert({ user_id: invited.data.user.id, role: "admin" } as never, { onConflict: "user_id,role" });
+    if (roleError) throw new Error("Could not assign administrator role");
+
+    const { error: settingsError } = await supabaseAdmin
       .from("admin_security")
       .update({
-        admin_email: data.email,
+        admin_email: INITIAL_ADMIN_EMAIL,
         code_hash: null,
         failed_attempts: 0,
         locked_until: null,
       } as never)
-      .eq("id", row.id as string);
+      .eq("id", row.id as string)
+      .is("admin_email", null);
+    if (settingsError) throw new Error("Could not finish administrator setup");
 
     return { ok: true as const };
   });
