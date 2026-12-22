@@ -168,6 +168,39 @@ export const getSecurityState = createServerFn({ method: "GET" })
     };
   });
 
+
+export const updateAdminCredentials = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({
+      email: z.string().trim().email().max(255).optional(),
+      password: z.string().min(8).max(128).optional(),
+    }).refine((value) => Boolean(value.email || value.password), "Provide an email or password"),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    } as never);
+    if (!isAdmin) throw new Error("Administrator access required");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const updates: { email?: string; password?: string; email_confirm?: boolean } = {};
+    if (data.email) {
+      updates.email = data.email;
+      updates.email_confirm = true;
+    }
+    if (data.password) updates.password = data.password;
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(context.userId, updates);
+    if (error) throw new Error(error.message);
+    if (data.email) {
+      const { data: row } = await supabaseAdmin.from("admin_security").select("id").limit(1).maybeSingle();
+      const id = (row as Record<string, unknown> | null)?.id as string | undefined;
+      if (id) await supabaseAdmin.from("admin_security").update({ admin_email: data.email } as never).eq("id", id);
+    }
+    await supabaseAdmin.from("admin_login_events").insert({ kind: "credentials_update", success: true } as never);
+    return { ok: true as const };
+  });
+
 export const updateSecurity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
