@@ -13,13 +13,13 @@ export const getGhostConfig = createServerFn({ method: "GET" }).handler(async ()
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("admin_security")
-    .select("ghost_icon, code_hash, inactivity_minutes, long_press_ms, icon_position")
+    .select("ghost_icon, admin_email, inactivity_minutes, long_press_ms, icon_position")
     .limit(1)
     .maybeSingle();
   const row = data as Record<string, unknown> | null;
   return {
     icon: (row?.ghost_icon as string) ?? "vinyl",
-    initialized: Boolean(row?.code_hash),
+    initialized: Boolean(row?.admin_email),
     inactivityMinutes: (row?.inactivity_minutes as number) ?? 20,
     longPressMs: (row?.long_press_ms as number) ?? 3000,
     iconPosition: (row?.icon_position as string) ?? "hero",
@@ -31,7 +31,7 @@ export const initGhost = createServerFn({ method: "POST" })
     z
       .object({
         email: z.string().trim().email().max(255),
-        code: z.string().min(8).max(128),
+        password: z.string().min(8).max(128),
       })
       .parse(data),
   )
@@ -39,16 +39,16 @@ export const initGhost = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: existing } = await supabaseAdmin
       .from("admin_security")
-      .select("id, code_hash")
+      .select("id, admin_email")
       .limit(1)
       .maybeSingle();
     const row = existing as Record<string, unknown> | null;
     if (!row) throw new Error("Security record missing");
-    if (row.code_hash) return { ok: false as const, reason: "already" as const };
+    if (row.admin_email) return { ok: false as const, reason: "already" as const };
 
     const created = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
-      password: `${data.code}:${crypto.randomUUID()}`,
+      password: data.password,
       email_confirm: true,
     });
     let userId = created.data.user?.id;
@@ -65,7 +65,7 @@ export const initGhost = createServerFn({ method: "POST" })
       .from("admin_security")
       .update({
         admin_email: data.email,
-        code_hash: hashSecret(data.code),
+        code_hash: null,
         failed_attempts: 0,
         locked_until: null,
       } as never)
