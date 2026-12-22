@@ -175,7 +175,7 @@ export const updateAdminCredentials = createServerFn({ method: "POST" })
     z.object({
       email: z.string().trim().email().max(255).optional(),
       password: z.string().min(8).max(128).optional(),
-    }).refine((value) => Boolean(value.email || value.password), "Provide an email or password"),
+    }).refine((value) => Boolean(value.email || value.password), "Provide an email or password").parse(data),
   )
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
