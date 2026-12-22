@@ -204,44 +204,32 @@ export const updateAdminCredentials = createServerFn({ method: "POST" })
 export const updateSecurity = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
-    z
-      .object({
-        currentCode: z.string().min(1).max(200),
-        newCode: z.string().min(8).max(128).optional(),
-        icon: z.enum(["vinyl", "crown", "note", "headphones", "microphone"]).optional(),
-        iconPosition: z.enum(["hero", "footer", "nav"]).optional(),
-        longPressMs: z.number().int().min(1000).max(10000).optional(),
-        inactivityMinutes: z.number().int().min(1).max(240).optional(),
-      })
-      .parse(data),
+    z.object({
+      icon: z.enum(["vinyl", "crown", "note", "headphones", "microphone"]).optional(),
+      iconPosition: z.enum(["hero", "footer", "nav"]).optional(),
+      longPressMs: z.number().int().min(1000).max(10000).optional(),
+      inactivityMinutes: z.number().int().min(1).max(240).optional(),
+    }).parse(data),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    } as never);
+    if (!isAdmin) throw new Error("Administrator access required");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
-      .from("admin_security")
-      .select("id, code_hash")
-      .limit(1)
-      .maybeSingle();
-    const rec = row as Record<string, unknown> | null;
-    if (!rec) throw new Error("Security record missing");
-    if (!verifySecret(data.currentCode, rec.code_hash as string | null)) {
-      await supabaseAdmin
-        .from("admin_login_events")
-        .insert({ kind: "security_update", success: false } as never);
-      return { ok: false as const };
-    }
+    const { data: row } = await supabaseAdmin.from("admin_security").select("id").limit(1).maybeSingle();
+    const id = (row as Record<string, unknown> | null)?.id as string | undefined;
+    if (!id) throw new Error("Security record missing");
     const patch: Record<string, unknown> = {};
-    if (data.newCode) patch.code_hash = hashSecret(data.newCode);
     if (data.icon) patch.ghost_icon = data.icon;
     if (data.iconPosition) patch.icon_position = data.iconPosition;
     if (data.longPressMs) patch.long_press_ms = data.longPressMs;
     if (data.inactivityMinutes) patch.inactivity_minutes = data.inactivityMinutes;
     if (Object.keys(patch).length) {
-      await supabaseAdmin.from("admin_security").update(patch as never).eq("id", rec.id as string);
+      await supabaseAdmin.from("admin_security").update(patch as never).eq("id", id);
     }
-    await supabaseAdmin
-      .from("admin_login_events")
-      .insert({ kind: "security_update", success: true } as never);
+    await supabaseAdmin.from("admin_login_events").insert({ kind: "security_update", success: true } as never);
     return { ok: true as const };
   });
 
@@ -269,7 +257,7 @@ export const requestGhostRecovery = createServerFn({ method: "POST" })
         email: adminEmail,
         options: {
           shouldCreateUser: false,
-          emailRedirectTo: "https://chiz-montana.lovable.app/recover",
+          emailRedirectTo: "https://chiz-montana.chiz-montana.workers.dev/recover",
         },
       });
       if (error) {
