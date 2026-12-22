@@ -34,7 +34,7 @@ export function GhostTrigger({ className }: { className?: string }) {
   const [setupSent, setSetupSent] = useState(false);
 
   const [stage, setStage] = useState<Stage>("idle");
-  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [email, setEmail] = useState("chiz.montana.artist@gmail.com");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -65,7 +65,7 @@ export function GhostTrigger({ className }: { className?: string }) {
     raf.current = requestAnimationFrame(tick);
     timer.current = setTimeout(() => {
       stopHold();
-      setCode("");
+      setPassword("");
       setError("");
       setSetupSent(false);
       setStage(config?.initialized === false ? "setup" : "login");
@@ -85,7 +85,7 @@ export function GhostTrigger({ className }: { className?: string }) {
 
   function close() {
     setStage("idle");
-    setCode("");
+    setPassword("");
     setError("");
   }
 
@@ -113,7 +113,7 @@ export function GhostTrigger({ className }: { className?: string }) {
       navigate({ to: "/studio" });
     } catch {
       setError("Email or password is incorrect, or this account is not an administrator.");
-      setCode("");
+      setPassword("");
     } finally {
       setBusy(false);
     }
@@ -201,13 +201,13 @@ export function GhostTrigger({ className }: { className?: string }) {
                   required
                   autoComplete="current-password"
                   placeholder="Password"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   className="mt-3 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center text-foreground outline-none focus:border-primary"
                 />
                 <button
                   type="submit"
-                  disabled={busy || !email || !code}
+                  disabled={busy || !email || !password}
                   className="mt-5 w-full rounded-full bg-primary px-6 py-3 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground disabled:opacity-50"
                 >
                   {busy ? "Signing in" : "Sign in"}
