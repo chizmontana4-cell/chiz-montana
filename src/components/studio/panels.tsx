@@ -754,7 +754,7 @@ export function SecurityPanel() {
           <div className="md:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Saving..." : "Update security"}</Button></div>
         </form>
       </Panel>
-      <Panel title="Admin account" description="Change the email address or password used to sign in.">
+      <Panel title="Admin account" description="Change your password immediately. Email changes take effect only after you confirm the verification links.">
         <form className="grid gap-3 md:grid-cols-2" onSubmit={async (e) => {
           e.preventDefault();
           const accountForm = e.currentTarget;
@@ -762,11 +762,15 @@ export function SecurityPanel() {
           const nextEmail = String(form.get("accountEmail") || "").trim();
           const nextPassword = String(form.get("accountPassword") || "");
           try {
-            await saveCredentials({ data: {
-              email: nextEmail || undefined,
+            const result = await saveCredentials({ data: {
+              email: nextEmail && nextEmail.toLowerCase() !== (state.data?.adminEmail ?? "").toLowerCase()
+                ? nextEmail
+                : undefined,
               password: nextPassword || undefined,
             } });
-            toast.success("Admin account updated.");
+            toast.success(result.emailConfirmationRequired
+              ? "Password saved. Confirm the email change using the links sent by Supabase."
+              : "Admin password updated.");
             state.refetch();
             accountForm.reset();
           } catch (err) {
