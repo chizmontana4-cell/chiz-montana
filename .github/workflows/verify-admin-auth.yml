@@ -3,6 +3,11 @@ name: Verify admin authentication changes
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
 
 concurrency:
   group: verify-admin-auth-${{ github.event.pull_request.number || github.ref }}
@@ -35,3 +40,15 @@ jobs:
           SUPABASE_PROJECT_ID: ci-placeholder
       - name: TypeScript check
         run: npx tsc --noEmit
+
+      - name: Commit refreshed Bun lockfile on main
+        if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if ! git diff --quiet -- bun.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add bun.lock
+            git commit -m "chore: refresh Bun lockfile for patched MCP SDK"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
