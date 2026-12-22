@@ -54,8 +54,19 @@ function Consent() {
       }
       const { data } = await supabase.auth.getSession();
       if (data.session) {
-        setSignedIn(true);
-        await loadDetails();
+        const { data: adminRole, error: roleError } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", data.session.user.id)
+          .eq("role", "admin")
+          .maybeSingle();
+        if (roleError || !adminRole) {
+          await supabase.auth.signOut();
+          setError("Only the administrator can approve this connection.");
+        } else {
+          setSignedIn(true);
+          await loadDetails();
+        }
       }
       setReady(true);
     })();
