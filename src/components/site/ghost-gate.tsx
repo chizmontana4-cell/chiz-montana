@@ -283,7 +283,7 @@ export function GhostTrigger({ className }: { className?: string }) {
                   </>
                 )}
               </form>
-            )}}
+            )}
           </div>
         </div>
       )}
