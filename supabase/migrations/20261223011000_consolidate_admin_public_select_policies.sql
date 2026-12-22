@@ -54,7 +54,7 @@ CREATE POLICY "Admins delete photos" ON public.photos
 ALTER POLICY "Anyone can view published photos" ON public.photos
   USING (is_published OR has_role((select auth.uid()), 'admin'::app_role));
 
-DROP POLICY IF EXISTS "Admins manage site_settings" ON public.site_settings;
+DROP POLICY IF EXISTS "Admins manage settings" ON public.site_settings;
 CREATE POLICY "Admins insert site_settings" ON public.site_settings
   FOR INSERT TO authenticated
   WITH CHECK (has_role((select auth.uid()), 'admin'::app_role));
