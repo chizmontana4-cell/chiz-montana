@@ -31,6 +31,7 @@ export function GhostTrigger({ className }: { className?: string }) {
   const init = useServerFn(initGhost);
   const recover = useServerFn(requestGhostRecovery);
   const [sent, setSent] = useState(false);
+  const [setupSent, setSetupSent] = useState(false);
 
   const [stage, setStage] = useState<Stage>("idle");
   const [code, setCode] = useState("");
@@ -66,6 +67,7 @@ export function GhostTrigger({ className }: { className?: string }) {
       stopHold();
       setCode("");
       setError("");
+      setSetupSent(false);
       setStage(config?.initialized === false ? "setup" : "login");
     }, holdMs);
   }
@@ -137,18 +139,11 @@ export function GhostTrigger({ className }: { className?: string }) {
     setBusy(true);
     setError("");
     try {
-      const res = await init({ data: { email, password: code } });
-      if (res.ok) {
-        const { data: signedIn, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password: code });
-        if (!signInError && signedIn.user) {
-          const { data: role } = await supabase.from("user_roles").select("role").eq("user_id", signedIn.user.id).eq("role", "admin").maybeSingle();
-          if (role) { close(); navigate({ to: "/studio" }); return; }
-          await supabase.auth.signOut();
-        }
-      }
-      setError("Could not complete setup.");
+      const res = await init({ data: { email: email.trim() } });
+      if (res.ok) setSetupSent(true);
+      else setError("Setup has already been started. Check your email or use Admin Login.");
     } catch {
-      setError("Could not complete setup.");
+      setError("Could not send the setup invitation. Please try again later.");
     } finally {
       setBusy(false);
     }
@@ -263,33 +258,32 @@ export function GhostTrigger({ className }: { className?: string }) {
               <form onSubmit={submitSetup} className="text-center">
                 <p className="text-[11px] uppercase tracking-[0.4em] text-primary">First Time Setup</p>
                 <h2 className="display mt-3 text-2xl">Create Admin Login</h2>
-                <input
-                  type="email"
-                  required
-                  placeholder="Your email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="mt-5 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center text-sm outline-none focus:border-primary"
-                />
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  placeholder="Password (min 8 characters)"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  className="mt-3 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center text-sm outline-none focus:border-primary"
-                />
-                {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="mt-5 w-full rounded-full bg-primary px-6 py-3 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground disabled:opacity-50"
-                >
-                  {busy ? "Creating" : "Create"}
-                </button>
+                {setupSent ? (
+                  <p className="mt-5 text-sm text-muted-foreground">
+                    An invitation has been sent to {email}. Open that email on this device and follow the link to choose your admin password.
+                  </p>
+                ) : (
+                  <>
+                    <p className="mt-5 text-sm text-muted-foreground">We'll send a secure setup invitation to your registered admin email.</p>
+                    <input
+                      type="email"
+                      required
+                      readOnly
+                      value="chiz.montana.artist@gmail.com"
+                      className="mt-5 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center text-sm text-foreground outline-none"
+                    />
+                    {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="mt-5 w-full rounded-full bg-primary px-6 py-3 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground disabled:opacity-50"
+                    >
+                      {busy ? "Sending invitation" : "Send setup invitation"}
+                    </button>
+                  </>
+                )}
               </form>
-            )}
+            )}}
           </div>
         </div>
       )}
