@@ -757,6 +757,33 @@ export function SecurityPanel() {
           <div className="md:col-span-2"><Button type="submit" disabled={busy}>{busy ? "Saving..." : "Update security"}</Button></div>
         </form>
       </Panel>
+      <Panel title="Admin account" description="Change the email address or password used to sign in.">
+        <form className="grid gap-3 md:grid-cols-2" onSubmit={async (e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          const nextEmail = String(form.get("accountEmail") || "").trim();
+          const nextPassword = String(form.get("accountPassword") || "");
+          try {
+            if (nextEmail) {
+              const { error } = await supabase.auth.updateUser({ email: nextEmail });
+              if (error) throw error;
+            }
+            if (nextPassword) {
+              const { error } = await supabase.auth.updateUser({ password: nextPassword });
+              if (error) throw error;
+            }
+            toast.success(nextEmail ? "Account update submitted. Check your email if confirmation is required." : "Password updated.");
+            state.refetch();
+            e.currentTarget.reset();
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Could not update account");
+          }
+        }}>
+          <div><Label>Admin email</Label><Input name="accountEmail" type="email" defaultValue={state.data?.adminEmail ?? ""} className="mt-1" /></div>
+          <div><Label>New password (optional, 8+ characters)</Label><Input name="accountPassword" type="password" minLength={8} autoComplete="new-password" className="mt-1" /></div>
+          <div className="md:col-span-2"><Button type="submit">Update admin account</Button></div>
+        </form>
+      </Panel>
       <Panel title="Sessions" description="Signed in as the administrator on this device.">
         <p className="text-sm text-muted-foreground">{state.data?.adminEmail}</p>
         <div className="mt-4 flex flex-wrap gap-2">
