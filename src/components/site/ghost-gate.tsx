@@ -96,7 +96,7 @@ export function GhostTrigger({ className }: { className?: string }) {
     try {
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
-        password: code,
+        password,
       });
       if (signInError || !data.user) throw new Error("Sign-in failed");
       const { data: adminRole, error: roleError } = await supabase
