@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { resetAccessCode } from "@/lib/ghost.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/lib/use-session";
 
 export const Route = createFileRoute("/recover")({
@@ -9,11 +8,7 @@ export const Route = createFileRoute("/recover")({
     meta: [
       { title: "Private — CHIZ MONTANA" },
       { name: "robots", content: "noindex, nofollow" },
-      { name: "description", content: "Private page." },
-      { property: "og:title", content: "Private — CHIZ MONTANA" },
-      { property: "og:description", content: "Private page." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { name: "description", content: "Private password recovery page." },
     ],
   }),
   component: Recover,
@@ -21,25 +16,25 @@ export const Route = createFileRoute("/recover")({
 
 function Recover() {
   const { isAdmin, loading, session } = useIsAdmin();
-  const reset = useServerFn(resetAccessCode);
   const navigate = useNavigate();
-  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (code.length < 8) return setError("Minimum 8 characters.");
-    if (code !== confirm) return setError("Codes do not match.");
+    if (password.length < 8) return setError("Password must be at least 8 characters.");
+    if (password !== confirm) return setError("Passwords do not match.");
     setBusy(true);
     setError("");
     try {
-      const res = await reset({ data: { newCode: code } });
-      if (res.ok) navigate({ to: "/studio" });
-      else setError("Not authorized.");
+      const { error: updateError } = await supabase.auth.updateUser({ password });
+      if (updateError) throw updateError;
+      await supabase.auth.signOut({ scope: "others" });
+      navigate({ to: "/studio" });
     } catch {
-      setError("Link expired. Request a new one.");
+      setError("The recovery link expired. Request a new one.");
     } finally {
       setBusy(false);
     }
@@ -57,12 +52,12 @@ function Recover() {
           <p className="mt-4 text-sm text-muted-foreground">This recovery link is invalid or has expired.</p>
         ) : (
           <form onSubmit={onSubmit}>
-            <h1 className="display mt-3 text-2xl">Set New Access Code</h1>
-            <input type="password" autoComplete="new-password" placeholder="New code (min 8)" value={code} onChange={(e) => setCode(e.target.value)} className={`mt-5 ${box}`} />
-            <input type="password" autoComplete="new-password" placeholder="Confirm code" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={`mt-3 ${box}`} />
+            <h1 className="display mt-3 text-2xl">Set New Password</h1>
+            <input type="password" required minLength={8} autoComplete="new-password" placeholder="New password (min 8)" value={password} onChange={(e) => setPassword(e.target.value)} className={`mt-5 ${box}`} />
+            <input type="password" required minLength={8} autoComplete="new-password" placeholder="Confirm password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={`mt-3 ${box}`} />
             {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
             <button type="submit" disabled={busy} className="mt-5 w-full rounded-full bg-primary px-6 py-3 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground disabled:opacity-50">
-              {busy ? "Saving" : "Save"}
+              {busy ? "Saving" : "Save password"}
             </button>
           </form>
         )}
