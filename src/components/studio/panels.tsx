@@ -761,7 +761,8 @@ export function SecurityPanel() {
       <Panel title="Admin account" description="Change the email address or password used to sign in.">
         <form className="grid gap-3 md:grid-cols-2" onSubmit={async (e) => {
           e.preventDefault();
-          const form = new FormData(e.currentTarget);
+          const accountForm = e.currentTarget;
+          const form = new FormData(accountForm);
           const nextEmail = String(form.get("accountEmail") || "").trim();
           const nextPassword = String(form.get("accountPassword") || "");
           try {
@@ -771,7 +772,7 @@ export function SecurityPanel() {
             } });
             toast.success("Admin account updated.");
             state.refetch();
-            e.currentTarget.reset();
+            accountForm.reset();
           } catch (err) {
             toast.error(err instanceof Error ? err.message : "Could not update account");
           }
