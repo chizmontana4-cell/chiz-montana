@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Disc3, Crown, Music2, Headphones, Mic2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { getGhostConfig, ghostUnlock, initGhost, requestGhostRecovery } from "@/lib/ghost.functions";
+import { getGhostConfig, initGhost, requestGhostRecovery } from "@/lib/ghost.functions";
 import { cn } from "@/lib/utils";
 
 const ICONS = {
@@ -28,14 +28,13 @@ export function GhostTrigger({ className }: { className?: string }) {
     queryFn: () => getGhostConfig(),
     staleTime: 300_000,
   });
-  const unlock = useServerFn(ghostUnlock);
   const init = useServerFn(initGhost);
   const recover = useServerFn(requestGhostRecovery);
   const [sent, setSent] = useState(false);
 
   const [stage, setStage] = useState<Stage>("idle");
   const [code, setCode] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState("chiz.montana.artist@gmail.com");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
@@ -86,12 +85,6 @@ export function GhostTrigger({ className }: { className?: string }) {
     setStage("idle");
     setCode("");
     setError("");
-  }
-
-  async function openStudio(access_token: string, refresh_token: string) {
-    await supabase.auth.setSession({ access_token, refresh_token });
-    close();
-    navigate({ to: "/studio" });
   }
 
   async function submitCode(e: React.FormEvent) {
