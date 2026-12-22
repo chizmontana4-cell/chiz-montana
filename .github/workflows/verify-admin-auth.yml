@@ -15,6 +15,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Dependency security audit
+        run: |
+          npm audit --json > npm-audit-report.json || true
+          node -e 'const a=require("./npm-audit-report.json"); const rows=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via||[]).map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})})); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities,packages:rows},null,2));'
       - name: TypeScript check
         run: npx tsc --noEmit
       - name: Production build
