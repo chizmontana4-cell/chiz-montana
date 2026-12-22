@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { ghostUnlock } from "@/lib/ghost.functions";
 
 type OAuthApi = {
   getAuthorizationDetails: (id: string) => Promise<{ data: any; error: any }>;
@@ -24,12 +22,12 @@ export const Route = createFileRoute("/.lovable/oauth/consent")({
 
 function Consent() {
   const { authorization_id } = Route.useSearch();
-  const unlock = useServerFn(ghostUnlock);
 
   const [ready, setReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [details, setDetails] = useState<any>(null);
-  const [code, setCode] = useState("");
+  const [email, setEmail] = useState("chiz.montana.artist@gmail.com");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,20 +67,26 @@ function Consent() {
     setBusy(true);
     setError(null);
     try {
-      const res = await unlock({ data: { code } });
-      if (res.ok && res.access_token) {
-        await supabase.auth.setSession({
-          access_token: res.access_token,
-          refresh_token: res.refresh_token!,
-        });
-        setSignedIn(true);
-        setCode("");
-        await loadDetails();
-      } else {
-        setError(res.reason === "locked" ? "Access temporarily blocked. Try again later." : "Access denied.");
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (signInError || !data.user) throw new Error("Sign-in failed");
+      const { data: adminRole, error: roleError } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", data.user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (roleError || !adminRole) {
+        await supabase.auth.signOut();
+        throw new Error("Administrator access required");
       }
+      setSignedIn(true);
+      setPassword("");
+      await loadDetails();
     } catch {
-      setError("Access denied.");
+      setError("Email or password is incorrect, or this account is not an administrator.");
     } finally {
       setBusy(false);
     }
@@ -118,20 +122,32 @@ function Consent() {
 
         {ready && !signedIn && (
           <form onSubmit={signIn}>
-            <h1 className="display mt-3 text-2xl">Enter Access Code</h1>
+            <h1 className="display mt-3 text-2xl">Admin Sign In</h1>
             <input
               autoFocus
+              type="email"
+              required
+              autoComplete="username"
+              placeholder="Admin email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="mt-6 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center outline-none focus:border-primary"
+            />
+            <input
               type="password"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className="mt-6 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center tracking-[0.3em] outline-none focus:border-primary"
+              required
+              autoComplete="current-password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-3 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center outline-none focus:border-primary"
             />
             <button
               type="submit"
-              disabled={busy || !code}
+              disabled={busy || !email || !password}
               className="mt-5 w-full rounded-full bg-primary px-6 py-3 text-xs font-bold uppercase tracking-[0.25em] text-primary-foreground disabled:opacity-50"
             >
-              {busy ? "Verifying" : "Continue"}
+              {busy ? "Signing in" : "Continue"}
             </button>
           </form>
         )}
