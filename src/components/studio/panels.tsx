@@ -711,15 +711,13 @@ export function SecurityPanel() {
     try {
       const res = await save({
         data: {
-          currentCode: String(f.get("current")),
-          newCode: String(f.get("next") || "") || undefined,
           icon: (String(f.get("icon")) || undefined) as never,
           iconPosition: (String(f.get("position")) || undefined) as never,
           longPressMs: Number(f.get("hold")) || undefined,
           inactivityMinutes: Number(f.get("inactivity")) || undefined,
         },
       });
-      if (!res.ok) toast.error("Current access code is incorrect");
+      if (!res.ok) toast.error("Could not update security");
       else { toast.success("Security updated"); state.refetch(); }
     } catch {
       toast.error("Could not update security");
@@ -728,10 +726,8 @@ export function SecurityPanel() {
 
   return (
     <div className="space-y-6">
-      <Panel title="Security" description="Access code, hidden icon, long-press duration, auto-logout and sessions.">
+      <Panel title="Security" description="Hidden icon, long-press duration and automatic logout.">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-          <div><Label>Current access code</Label><Input name="current" type="password" required className="mt-1" /></div>
-          <div><Label>New access code (optional)</Label><Input name="next" type="password" minLength={8} className="mt-1" /></div>
           <div>
             <Label>Hidden icon</Label>
             <select name="icon" defaultValue={state.data?.icon ?? "vinyl"} className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm">
