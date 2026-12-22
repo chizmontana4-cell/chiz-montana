@@ -3,6 +3,7 @@ name: Verify admin authentication changes
 on:
   pull_request:
     branches: [main]
+
 concurrency:
   group: verify-admin-auth-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -24,11 +25,9 @@ jobs:
         run: bun install
       - name: Dependency security audit
         run: |
-          npm audit --json > npm-audit-report.json || true
-          node -e 'const a=require("./npm-audit-report.json"); const rows=Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:(v.via||[]).map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})})); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities,packages:rows},null,2));'
-      - name: TypeScript check
-        run: npx tsc --noEmit
-      - name: Production build
+          npm audit --audit-level=low --json > npm-audit-report.json || { cat npm-audit-report.json; exit 1; }
+          node -e 'const a=require("./npm-audit-report.json"); console.log(JSON.stringify(a.metadata?.vulnerabilities,null,2));'
+      - name: Production build and regenerate SDK routes
         run: npm run build
         env:
           VITE_SUPABASE_URL: https://example.supabase.co
@@ -37,13 +36,15 @@ jobs:
           SUPABASE_URL: https://example.supabase.co
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
           SUPABASE_PROJECT_ID: ci-placeholder
-      - name: Commit refreshed Bun lockfile
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: Commit refreshed lockfile and generated routes
         if: success()
         run: |
-          if ! git diff --quiet -- bun.lock; then
+          if ! git diff --quiet -- bun.lock 'src/routes/[.mcp]'; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add bun.lock
-            git commit -m "Refresh Bun lockfile for patched MCP SDK"
+            git add bun.lock 'src/routes/[.mcp]'
+            git commit -m "Refresh MCP SDK lockfile and generated routes"
             git push origin "HEAD:${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
           fi
