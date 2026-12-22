@@ -15,7 +15,7 @@ import {
   fetchAllTracks, fetchAlbums, fetchAllVideos, fetchPhotos, fetchEvents, fetchNews, fetchSettings,
   PHOTO_CATEGORIES, VIDEO_CATEGORIES, SOCIAL_PLATFORMS, STREAMING_PLATFORMS,
 } from "@/lib/content";
-import { getSecurityState, updateSecurity } from "@/lib/ghost.functions";
+import { getSecurityState, updateAdminCredentials, updateSecurity } from "@/lib/ghost.functions";
 import { askAssistant } from "@/lib/ai.functions";
 
 function useList<T>(key: string, fn: () => Promise<T>) {
@@ -701,6 +701,7 @@ export function SettingsPanel() {
 export function SecurityPanel() {
   const state = useQuery({ queryKey: ["security"], queryFn: () => getSecurityState() });
   const save = useServerFn(updateSecurity);
+  const saveCredentials = useServerFn(updateAdminCredentials);
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -764,15 +765,11 @@ export function SecurityPanel() {
           const nextEmail = String(form.get("accountEmail") || "").trim();
           const nextPassword = String(form.get("accountPassword") || "");
           try {
-            if (nextEmail) {
-              const { error } = await supabase.auth.updateUser({ email: nextEmail });
-              if (error) throw error;
-            }
-            if (nextPassword) {
-              const { error } = await supabase.auth.updateUser({ password: nextPassword });
-              if (error) throw error;
-            }
-            toast.success(nextEmail ? "Account update submitted. Check your email if confirmation is required." : "Password updated.");
+            await saveCredentials({ data: {
+              email: nextEmail || undefined,
+              password: nextPassword || undefined,
+            } });
+            toast.success("Admin account updated.");
             state.refetch();
             e.currentTarget.reset();
           } catch (err) {
