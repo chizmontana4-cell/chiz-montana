@@ -1,13 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import {
-  hashSecret,
-  verifySecret,
-  publicServerClient,
-  MAX_ATTEMPTS,
-  LOCK_MINUTES,
-} from "@/lib/ghost.server";
+import { publicServerClient } from "@/lib/ghost.server";
 
 export const getGhostConfig = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -76,89 +70,33 @@ export const initGhost = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export const ghostUnlock = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ code: z.string().min(1).max(200) }).parse(data))
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
-      .from("admin_security")
-      .select("id, admin_email, code_hash, failed_attempts, locked_until")
-      .limit(1)
-      .maybeSingle();
-    const rec = row as Record<string, unknown> | null;
-    if (!rec) return { ok: false as const, reason: "invalid" as const };
-
-    if (rec.locked_until && new Date(rec.locked_until as string).getTime() > Date.now()) {
-      return { ok: false as const, reason: "locked" as const };
-    }
-
-    if (!verifySecret(data.code, rec.code_hash as string | null)) {
-      const attempts = ((rec.failed_attempts as number) ?? 0) + 1;
-      await supabaseAdmin
-        .from("admin_security")
-        .update({
-          failed_attempts: attempts,
-          locked_until:
-            attempts >= MAX_ATTEMPTS
-              ? new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString()
-              : null,
-        } as never)
-        .eq("id", rec.id as string);
-      await supabaseAdmin
-        .from("admin_login_events")
-        .insert({ kind: "access_code", success: false } as never);
-      return { ok: false as const, reason: "invalid" as const };
-    }
-
-    const email = rec.admin_email as string;
-    const link = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email });
-    const tokenHash = link.data.properties?.hashed_token;
-    if (!tokenHash) throw new Error("Could not create session");
-
-    const verified = await publicServerClient().auth.verifyOtp({
-      token_hash: tokenHash,
-      type: "email",
-    });
-    if (verified.error || !verified.data.session) throw new Error("Could not create session");
-
-    await supabaseAdmin
-      .from("admin_security")
-      .update({ failed_attempts: 0, locked_until: null } as never)
-      .eq("id", rec.id as string);
-    await supabaseAdmin
-      .from("admin_login_events")
-      .insert({ kind: "access_code", success: true } as never);
-
-    return {
-      ok: true as const,
-      access_token: verified.data.session.access_token,
-      refresh_token: verified.data.session.refresh_token,
-    };
-  });
-
 export const getSecurityState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin
+  .handler(async ({ context }) => {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    } as never);
+    if (roleError || !isAdmin) throw new Error("Administrator access required");
+    const { data, error } = await context.supabase
       .from("admin_security")
-      .select(
-        "ghost_icon, inactivity_minutes, admin_email, locked_until, failed_attempts, long_press_ms, icon_position",
-      )
+      .select("ghost_icon, inactivity_minutes, locked_until, failed_attempts, long_press_ms, icon_position")
       .limit(1)
       .maybeSingle();
-    const { data: history } = await supabaseAdmin
+    if (error) throw new Error("Could not load security settings");
+    const { data: history, error: historyError } = await context.supabase
       .from("admin_login_events")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(20);
+    if (historyError) throw new Error("Could not load access history");
     const s = data as Record<string, string | number | null> | null;
     return {
       icon: (s?.ghost_icon as string) ?? "vinyl",
       inactivityMinutes: (s?.inactivity_minutes as number) ?? 20,
       longPressMs: (s?.long_press_ms as number) ?? 3000,
       iconPosition: (s?.icon_position as string) ?? "hero",
-      adminEmail: (s?.admin_email as string) ?? "",
+      adminEmail: typeof context.claims.email === "string" ? context.claims.email : "",
       lockedUntil: (s?.locked_until as string) ?? null,
       failedAttempts: (s?.failed_attempts as number) ?? 0,
       history: (history ?? []) as {
@@ -170,7 +108,6 @@ export const getSecurityState = createServerFn({ method: "GET" })
     };
   });
 
-
 export const updateAdminCredentials = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
@@ -180,27 +117,26 @@ export const updateAdminCredentials = createServerFn({ method: "POST" })
     }).refine((value) => Boolean(value.email || value.password), "Provide an email or password").parse(data),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "admin",
     } as never);
-    if (!isAdmin) throw new Error("Administrator access required");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const updates: { email?: string; password?: string; email_confirm?: boolean } = {};
-    if (data.email) {
-      updates.email = data.email;
-      updates.email_confirm = true;
-    }
+    if (roleError || !isAdmin) throw new Error("Administrator access required");
+
+    // Use the signed-in user's session so Supabase enforces its normal
+    // email-change confirmation flow instead of silently confirming addresses.
+    const updates: { email?: string; password?: string } = {};
+    if (data.email) updates.email = data.email;
     if (data.password) updates.password = data.password;
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(context.userId, updates);
+    const { error } = await context.supabase.auth.updateUser(updates);
     if (error) throw new Error(error.message);
-    if (data.email) {
-      const { data: row } = await supabaseAdmin.from("admin_security").select("id").limit(1).maybeSingle();
-      const id = (row as Record<string, unknown> | null)?.id as string | undefined;
-      if (id) await supabaseAdmin.from("admin_security").update({ admin_email: data.email } as never).eq("id", id);
-    }
-    await supabaseAdmin.from("admin_login_events").insert({ kind: "credentials_update", success: true } as never);
-    return { ok: true as const };
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await supabaseAdmin.from("admin_login_events").insert({
+      kind: "credentials_update",
+      success: true,
+    } as never);
+    return { ok: true as const, emailConfirmationRequired: Boolean(data.email) };
   });
 
 export const updateSecurity = createServerFn({ method: "POST" })
@@ -245,22 +181,25 @@ export const requestGhostRecovery = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
-      .from("admin_security")
-      .select("admin_email")
+    const { data: roleRow, error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .select("user_id")
+      .eq("role", "admin")
       .limit(1)
       .maybeSingle();
-    const adminEmail = ((row as Record<string, unknown> | null)?.admin_email as string | undefined) ?? "";
-    await supabaseAdmin
-      .from("admin_login_events")
-      .insert({ kind: "recovery_request", success: false } as never);
+    if (roleError) throw new Error("Could not look up administrator");
+    const adminUserId = (roleRow as { user_id?: string } | null)?.user_id;
+    const { data: adminRecord } = adminUserId
+      ? await supabaseAdmin.auth.admin.getUserById(adminUserId)
+      : { data: { user: null } };
+    const adminEmail = adminRecord.user?.email ?? "";
+    await supabaseAdmin.from("admin_login_events").insert({
+      kind: "recovery_request",
+      success: false,
+    } as never);
     if (adminEmail && adminEmail.toLowerCase() === data.email.toLowerCase()) {
-      const { error } = await publicServerClient().auth.signInWithOtp({
-        email: adminEmail,
-        options: {
-          shouldCreateUser: false,
-          emailRedirectTo: "https://chiz-montana.chiz-montana.workers.dev/recover",
-        },
+      const { error } = await publicServerClient().auth.resetPasswordForEmail(adminEmail, {
+        redirectTo: "https://chiz-montana.chiz-montana.workers.dev/recover",
       });
       if (error) {
         console.error("[recovery] email send failed:", error.status, error.code);
@@ -271,26 +210,3 @@ export const requestGhostRecovery = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-/** Recovery step 2: signed-in admin (via emailed link) sets a new access code. */
-export const resetAccessCode = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ newCode: z.string().min(8).max(128) }).parse(data))
-  .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    } as never);
-    if (!isAdmin) return { ok: false as const };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin.from("admin_security").select("id").limit(1).maybeSingle();
-    const id = (row as Record<string, unknown> | null)?.id as string | undefined;
-    if (!id) return { ok: false as const };
-    await supabaseAdmin
-      .from("admin_security")
-      .update({ code_hash: hashSecret(data.newCode), failed_attempts: 0, locked_until: null } as never)
-      .eq("id", id);
-    await supabaseAdmin
-      .from("admin_login_events")
-      .insert({ kind: "recovery_reset", success: true } as never);
-    return { ok: true as const };
-  });
