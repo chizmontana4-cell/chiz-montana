@@ -22,9 +22,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit
-      - uses: oven-sh/setup-bun@v2
-      - name: Refresh Bun lockfile
-        run: bun install
       - name: Dependency security audit
         run: |
           npm audit --audit-level=low --json > npm-audit-report.json || { cat npm-audit-report.json; exit 1; }
@@ -41,14 +38,15 @@ jobs:
       - name: TypeScript check
         run: npx tsc --noEmit
 
-      - name: Commit refreshed Bun lockfile on main
+      - name: Commit npm lockfile and remove stale Bun lockfile on main
         if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          if ! git diff --quiet -- bun.lock; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add bun.lock
-            git commit -m "chore: refresh Bun lockfile for patched MCP SDK"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+users.noreply.github.com"
+          git add package-lock.json
+          if [ -f bun.lock ]; then git rm -f bun.lock; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: lock npm dependencies for production builds"
             git stash push --include-untracked -m "generated build files"
             git pull --rebase origin main
             git push origin HEAD:main
