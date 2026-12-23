@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Play, Video as VideoIcon, ArrowRight, CalendarDays } from "lucide-react";
@@ -87,7 +88,7 @@ function Index() {
   return (
     <SiteShell>
       {/* ORIGINAL FULL-WIDTH HERO LAYOUT — visual effects only */}
-      <section className="hero-bg relative flex items-center overflow-hidden" style={{ minHeight: `${heroHeight}svh`, "--primary": accentColor, "--accent": accentColor } as React.CSSProperties}>
+      <section className="hero-bg relative flex items-center overflow-hidden" style={{ minHeight: `${heroHeight}svh`, "--primary": accentColor, "--accent": accentColor } as CSSProperties}>
         <MediaImage path={settings?.hero_image_url} alt="Chiz Montana homepage banner" className="absolute inset-0 h-full w-full scale-105 object-cover opacity-85" />
         <div aria-hidden="true" className="hero-smoke-layer pointer-events-none absolute inset-0 overflow-hidden" style={{ opacity: smokeOpacity, filter: `blur(${Math.max(0, smokeBlur - 42)}px)` }}>
           <span className="hero-smoke hero-smoke-one" />
