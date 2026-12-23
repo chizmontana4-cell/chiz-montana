@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -58,7 +59,7 @@ function Studio() {
   }, [qc, navigate]);
   useInactivityLogout(security?.inactivityMinutes ?? 20, signOut);
   const current = NAV.flatMap(g=>g.items).find(n=>n.id===tab);
-  const panels: Record<string, React.ReactNode> = {
+  const panels: Record<string, ReactNode> = {
     dashboard: <OverviewPanel />, designer: <StudioDesignerPanel />, templates: <StudioTemplatesPanel />,
     media: <StudioMediaPanel />, ai: <AIPanel />, music: <MusicPanel />, releases: <ReleasePanel />,
     videos: <VideoPanel />, gallery: <GalleryPanel />, events: <EventsPanel />, news: <NewsPanel />,
