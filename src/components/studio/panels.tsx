@@ -26,6 +26,16 @@ function useRefresh() {
   return (keys: string[]) => keys.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 }
 
+type LocalMediaPreview = { url: string; type: string; name: string };
+function MediaUploadField({ name, label, accept, multiple = false }: { name: string; label: string; accept: string; multiple?: boolean }) {
+  const [previews, setPreviews] = useState<LocalMediaPreview[]>([]);
+  useEffect(() => () => previews.forEach((item) => URL.revokeObjectURL(item.url)), [previews]);
+  function update(files: FileList | null) {
+    setPreviews((current) => { current.forEach((item) => URL.revokeObjectURL(item.url)); return Array.from(files ?? []).map((file) => ({ url: URL.createObjectURL(file), type: file.type, name: file.name })); });
+  }
+  return <div className="space-y-2"><Label>{label}</Label><Input name={name} type="file" accept={accept} multiple={multiple} required={multiple || name === "audio"} onChange={(e) => update(e.target.files)} className="mt-1"/>{previews.length>0&&<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{previews.map((item)=><div key={item.url} className="overflow-hidden rounded-xl border border-border/70 bg-muted/30"><div className="aspect-video bg-black/20">{item.type.startsWith("image/")?<img src={item.url} alt={item.name} className="h-full w-full object-cover"/>:item.type.startsWith("video/")?<video src={item.url} controls playsInline className="h-full w-full object-contain"/>:item.type.startsWith("audio/")?<div className="flex h-full items-center p-2"><audio src={item.url} controls className="w-full"/></div>:null}</div><p className="truncate px-2 py-1.5 text-[10px] text-muted-foreground">{item.name}</p></div>)}</div>}</div>;
+}
+
 /* ---------------- Overview ---------------- */
 export function OverviewPanel() {
   const { data: tracks = [] } = useList("all-tracks", fetchAllTracks);
@@ -163,8 +173,8 @@ export function MusicPanel() {
       <Panel title="Release Center" description="Upload a song with artwork, credits, lyrics and streaming links.">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2"><Label>Title</Label><Input name="title" required className="mt-1" /></div>
-          <div><Label>Audio file</Label><Input name="audio" type="file" accept="audio/*" required className="mt-1" /></div>
-          <div><Label>Cover artwork</Label><Input name="cover" type="file" accept="image/*" className="mt-1" /></div>
+          <MediaUploadField name="audio" label="Audio file" accept="audio/*" />
+          <MediaUploadField name="cover" label="Cover artwork" accept="image/*" />
           <div><Label>Release date</Label><Input name="release_date" type="date" className="mt-1" /></div>
           <div><Label>Genre</Label><Input name="genre" placeholder="Amapiano" className="mt-1" /></div>
           <div className="md:col-span-2">
@@ -379,9 +389,9 @@ export function VideoPanel() {
       <Panel title="Upload video" description="Full video stays private. Paste the full-video link fans should open.">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2"><Label>Title</Label><Input name="title" required className="mt-1" /></div>
-          <div><Label>Video file</Label><Input name="video" type="file" accept="video/*" className="mt-1" /></div>
+          <MediaUploadField name="video" label="Video file" accept="video/*" />
           <div><Label>Watch full video URL (YouTube etc.)</Label><Input name="external_url" type="url" className="mt-1" /></div>
-          <div><Label>Thumbnail</Label><Input name="thumb" type="file" accept="image/*" className="mt-1" /></div>
+          <MediaUploadField name="thumb" label="Thumbnail" accept="image/*" />
           <div>
             <Label>Category</Label>
             <select name="category" className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm">
@@ -475,7 +485,7 @@ export function GalleryPanel() {
     <div className="space-y-6">
       <Panel title="Upload photos">
         <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
-          <div><Label>Photos</Label><Input name="images" type="file" accept="image/*" multiple required className="mt-1" /></div>
+          <MediaUploadField name="images" label="Photos" accept="image/*" multiple />
           <div>
             <Label>Category</Label>
             <select name="category" className="mt-1 h-10 w-full rounded-md border border-border bg-background px-3 text-sm">
@@ -536,7 +546,7 @@ export function EventsPanel() {
           <div><Label>City</Label><Input name="city" className="mt-1" /></div>
           <div><Label>Country</Label><Input name="country" className="mt-1" /></div>
           <div><Label>Ticket link</Label><Input name="ticket_url" type="url" className="mt-1" /></div>
-          <div><Label>Poster</Label><Input name="poster" type="file" accept="image/*" className="mt-1" /></div>
+          <MediaUploadField name="poster" label="Poster" accept="image/*" />
           <div className="md:col-span-2"><Label>Description</Label><Textarea name="description" className="mt-1" /></div>
           <div className="md:col-span-2"><Button type="submit">Add event</Button></div>
         </form>
@@ -579,7 +589,7 @@ export function NewsPanel() {
       <Panel title="New post" description="Announcements and news for your fans.">
         <form onSubmit={submit} className="grid gap-4">
           <div><Label>Title</Label><Input name="title" required className="mt-1" /></div>
-          <div><Label>Cover image</Label><Input name="cover" type="file" accept="image/*" className="mt-1" /></div>
+          <MediaUploadField name="cover" label="Cover image" accept="image/*" />
           <div><Label>Body</Label><Textarea name="body" rows={6} className="mt-1" /></div>
           <div><Button type="submit">Publish</Button></div>
         </form>
@@ -646,10 +656,11 @@ export function SettingsPanel() {
     try {
       const profile = f.get("profile") as File;
       const hero = f.get("hero") as File;
-      const socials: Record<string, string> = {};
+      const socials: Record<string, unknown> = { ...((settings.socials as Record<string, unknown> | null) ?? {}) };
       for (const p of SOCIAL_PLATFORMS) {
         const v = String(f.get(`s_${p}`) ?? "").trim();
         if (v) socials[p] = v;
+        else delete socials[p];
       }
       const patch: Record<string, unknown> = {
         tagline: String(f.get("tagline") || "") || null,

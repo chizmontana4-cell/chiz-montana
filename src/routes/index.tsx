@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Play, Video as VideoIcon, ArrowRight, CalendarDays } from "lucide-react";
@@ -71,6 +72,12 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { data: settings } = useSiteSettings();
+  const studioDesign = (settings?.socials as any)?.studio_design ?? {};
+  const heroHeight = Number(studioDesign.heroHeight ?? 92);
+  const accentColor = typeof studioDesign.accent === "string" ? studioDesign.accent : "#c9a45c";
+  const heroOverlay = Number(studioDesign.heroOverlay ?? 72);
+  const heroAlign = studioDesign.heroAlign === "center" ? "center" : "left";
+  const headingScale = Number(studioDesign.headingScale ?? 100);
   const visualEffects = (settings?.socials as any)?.visual_effects ?? {};
   const smokeOpacity = Math.min(1, Math.max(0, Number(visualEffects.smokeOpacity ?? 0.72)));
   const smokeBlur = Math.min(80, Math.max(8, Number(visualEffects.smokeBlur ?? 42)));
@@ -87,20 +94,20 @@ function Index() {
   return (
     <SiteShell>
       {/* ORIGINAL FULL-WIDTH HERO LAYOUT — visual effects only */}
-      <section className="hero-bg relative flex min-h-[100svh] items-center overflow-hidden">
+      <section className="hero-bg relative flex items-center overflow-hidden" style={{ minHeight: `${heroHeight}svh`, "--primary": accentColor, "--accent": accentColor } as CSSProperties}>
         <MediaImage path={settings?.hero_image_url} alt="Chiz Montana homepage banner" className="absolute inset-0 h-full w-full scale-105 object-cover opacity-85" />
         <div aria-hidden="true" className="hero-smoke-layer pointer-events-none absolute inset-0 overflow-hidden" style={{ opacity: smokeOpacity, filter: `blur(${Math.max(0, smokeBlur - 42)}px)` }}>
           <span className="hero-smoke hero-smoke-one" />
           <span className="hero-smoke hero-smoke-two" />
           <span className="hero-smoke hero-smoke-three" />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/25 to-background/90" />
-        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6">
-          <div className="hero-profile-frame mb-7"><MediaImage path={settings?.profile_image_url} alt="Chiz Montana artist profile" className="h-32 w-32 rounded-full border-2 border-primary/80 object-cover sm:h-40 sm:w-40" /></div>
+        <div className="absolute inset-0" style={{ background: `linear-gradient(to bottom, rgba(0,0,0,.10), rgba(0,0,0,${heroOverlay / 100}), rgba(0,0,0,.92))` }} />
+        <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col px-4 pt-28 pb-16 sm:px-6" style={{ textAlign: heroAlign, alignItems: heroAlign === "center" ? "center" : "flex-start" }}>
+          <div className="hero-profile-frame mb-7" style={{ marginInline: heroAlign === "center" ? "auto" : undefined }}><MediaImage path={settings?.profile_image_url} alt="Chiz Montana artist profile" className="h-32 w-32 rounded-full border-2 border-primary/80 object-cover sm:h-40 sm:w-40" /></div>
           <p className="animate-fade text-[11px] font-semibold uppercase tracking-[0.45em] text-primary">
             {settings?.tagline || "Amapiano · Hip-Hop · Drill"}
           </p>
-          <h1 className="animate-rise display mt-5 text-[clamp(3rem,16vw,9rem)] leading-[0.85] tracking-tight">
+          <h1 className="animate-rise display mt-5 leading-[0.85] tracking-tight" style={{ fontSize: `clamp(3rem, ${16 * headingScale / 100}vw, 9rem)` }}>
             <span className="text-gold">CHIZ</span>
             <br />
             <span className="text-foreground text-glow">MONTANA</span>

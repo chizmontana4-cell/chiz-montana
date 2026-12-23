@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -10,8 +10,13 @@ export function useSiteSettings() {
 
 export function SiteShell({ children }: { children: ReactNode }) {
   const { data: settings } = useSiteSettings();
+  const design = (settings?.socials as any)?.studio_design ?? {};
+  const accent = typeof design.accent === "string" ? design.accent : "#d4af62";
+  const surface = typeof design.surface === "string" ? design.surface : "#090909";
+  const radius = Math.min(36, Math.max(0, Number(design.cardRadius ?? 18)));
+  const sectionSpace = Math.min(140, Math.max(48, Number(design.sectionSpacing ?? 88)));
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground" style={{ "--primary": accent, "--accent": accent, "--background": surface, "--card": surface, "--radius": `${radius}px`, "--studio-section-space": `${sectionSpace}px` } as CSSProperties}>
       <SiteNav />
       <main className="flex-1">{children}</main>
       <SiteFooter settings={settings} />
