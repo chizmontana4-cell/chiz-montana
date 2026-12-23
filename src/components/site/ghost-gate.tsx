@@ -36,7 +36,7 @@ export function GhostTrigger({ className }: { className?: string }) {
 
   const [stage, setStage] = useState<Stage>("idle");
   const [password, setPassword] = useState("");
-  const [email, setEmail] = useState("chiz.montana.artist@gmail.com");
+  const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
@@ -66,6 +66,7 @@ export function GhostTrigger({ className }: { className?: string }) {
     raf.current = requestAnimationFrame(tick);
     timer.current = setTimeout(() => {
       stopHold();
+      setEmail("");
       setPassword("");
       setError("");
       setSetupSent(false);
@@ -269,9 +270,12 @@ export function GhostTrigger({ className }: { className?: string }) {
                     <input
                       type="email"
                       required
-                      readOnly
-                      value="chiz.montana.artist@gmail.com"
-                      className="mt-5 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center text-sm text-foreground outline-none"
+                      autoFocus
+                      autoComplete="email"
+                      placeholder="Admin email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="mt-5 w-full rounded-xl border border-border/70 bg-background/60 px-4 py-3 text-center text-sm text-foreground outline-none focus:border-primary"
                     />
                     {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
                     <button
