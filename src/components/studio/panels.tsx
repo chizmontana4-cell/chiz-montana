@@ -635,7 +635,7 @@ export function MessagesPanel() {
 
 /* ---------------- Settings ---------------- */
 export function SettingsPanel() {
-  const { data: settings } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings, refetchOnMount: "always" });
+  const { data: settings, isLoading, isError, error } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings, refetchOnMount: "always" });
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
 
@@ -673,7 +673,9 @@ export function SettingsPanel() {
     } finally { setSaving(false); }
   }
 
-  if (!settings) return <Panel title="Website settings"><p className="text-sm text-muted-foreground">Loading…</p></Panel>;
+  if (isLoading) return <Panel title="Website settings"><p className="text-sm text-muted-foreground">Loading settings…</p></Panel>;
+  if (isError) return <Panel title="Website settings"><p className="text-sm text-destructive">{error instanceof Error ? error.message : "Could not load website settings."}</p></Panel>;
+  if (!settings) return <Panel title="Website settings"><p className="text-sm text-muted-foreground">No website settings record was found.</p></Panel>;
 
   return (
     <Panel title="Website settings" description="Branding, biography and social links shown on the public site.">
@@ -721,8 +723,8 @@ export function SecurityPanel() {
       });
       if (!res.ok) toast.error("Could not update security");
       else { toast.success("Security updated"); state.refetch(); }
-    } catch {
-      toast.error("Could not update security");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update security");
     } finally { setBusy(false); }
   }
 
