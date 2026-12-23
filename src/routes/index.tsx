@@ -76,9 +76,12 @@ function Index() {
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_42%,rgba(208,165,74,0.16),transparent_42%),linear-gradient(90deg,rgba(8,8,8,0.98)_0%,rgba(8,8,8,0.86)_52%,rgba(8,8,8,0.68)_100%)]" />
         <div className="mx-auto grid min-h-[88svh] max-w-7xl items-center gap-10 px-5 pb-16 pt-32 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-28">
           <div className="relative z-10 max-w-2xl">
-            <p className="animate-fade inline-flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.36em] text-primary">
-              <span className="h-px w-8 bg-primary" /> {settings?.tagline || "South African recording artist"}
-            </p>
+            <div className="animate-fade flex items-center gap-4">
+              {profileUrl && <img src={profileUrl} alt="Chiz Montana artist profile" className="h-16 w-16 shrink-0 rounded-full border border-primary/50 object-cover shadow-lg" />}
+              <p className="inline-flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.36em] text-primary">
+                <span className="h-px w-8 bg-primary" /> {settings?.tagline || "South African recording artist"}
+              </p>
+            </div>
             <h1 className="animate-rise display mt-7 text-[clamp(4.1rem,13vw,9.5rem)] leading-[0.78] tracking-[-0.035em]">
               <span className="block text-gold">CHIZ</span>
               <span className="mt-3 block text-foreground">MONTANA</span>
