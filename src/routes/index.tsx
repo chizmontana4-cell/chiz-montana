@@ -175,8 +175,20 @@ function Index() {
               </div>
             </div>
           </Reveal>
+        ) : catalogue.length > 0 ? (
+          <Reveal>
+            <div className="surface grid gap-6 rounded-2xl p-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:p-7">
+              <img src={artwork600(catalogue[0].artworkUrl100)} alt={`${catalogue[0].trackName} cover artwork`} className="aspect-square w-full rounded-xl object-cover" />
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-primary">Official catalogue · ${new Date(catalogue[0].releaseDate).getFullYear()}</p>
+                <h3 className="display mt-2 text-2xl sm:text-3xl">{catalogue[0].trackName}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">Latest release by Chiz Montana.</p>
+                <a href={catalogue[0].trackViewUrl || "https://open.spotify.com/artist/2cnOIu9Pr4zrYBihe8El8k"} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-primary-foreground">Listen now <ArrowUpRight className="h-4 w-4" /></a>
+              </div>
+            </div>
+          </Reveal>
         ) : (
-          <EmptyState title="No releases published yet" hint="New music will appear here the moment it drops." />
+          <EmptyState title="Catalogue loading" hint="Your published music is being checked. Refresh the page in a moment." />
         )}
       </Section>
 
