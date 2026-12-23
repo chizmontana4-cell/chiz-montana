@@ -161,7 +161,7 @@ export function MusicPanel() {
         </Panel>
       )}
       <Panel title="Release Center" description="Upload a song with artwork, credits, lyrics and streaming links.">
-        <form onSubmit={submit} onChange={() => setSavedMessage(false)} className="grid gap-4 md:grid-cols-2">
+        <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2"><Label>Title</Label><Input name="title" required className="mt-1" /></div>
           <div><Label>Audio file</Label><Input name="audio" type="file" accept="audio/*" required className="mt-1" /></div>
           <div><Label>Cover artwork</Label><Input name="cover" type="file" accept="image/*" className="mt-1" /></div>
@@ -348,17 +348,13 @@ export function VideoPanel() {
         category: String(f.get("category") || "music-video"),
         is_featured: f.get("is_featured") === "on",
         preview_start: 0,
-        preview_end: null,
+        // Publish the first 50 seconds immediately; the editor can adjust this later.
+        preview_end: 50,
       } as never).select("id, title, video_url").single();
       if (error) throw error;
       e.currentTarget.reset();
       refresh(["videos", "all-videos"]);
-      if (created && !/^https?:\/\//i.test(created.video_url)) {
-        toast.success("Video uploaded privately — now cut the public preview");
-        setCutting({ id: created.id, path: created.video_url, title: created.title });
-      } else {
-        toast.success("Video link saved");
-      }
+      toast.success("Video published — it is now visible on your public website");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally { setBusy(false); }
