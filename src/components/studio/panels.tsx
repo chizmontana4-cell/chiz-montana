@@ -835,6 +835,9 @@ export function AIPanel() {
   const [tagline, setTagline] = useState("");
   const [biography, setBiography] = useState("");
   const [savingText, setSavingText] = useState(false);
+  const [smokeOpacity, setSmokeOpacity] = useState(0.72);
+  const [smokeBlur, setSmokeBlur] = useState(42);
+  const [savingVisuals, setSavingVisuals] = useState(false);
   const [live, setLive] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -933,6 +936,9 @@ export function AIPanel() {
   function startNewChat() { setActiveChatId("chat-" + Date.now()); setMessages([greeting]); setInput(""); setShowHistory(false); }
   function continueChat(chat: SavedChat) { setActiveChatId(chat.id); setMessages(chat.messages); setInput(""); setShowHistory(false); }
   useEffect(() => {
+    const visuals = (settings?.socials as any)?.visual_effects ?? {};
+    setSmokeOpacity(Number(visuals.smokeOpacity ?? 0.72));
+    setSmokeBlur(Number(visuals.smokeBlur ?? 42));
     setTagline(settings?.tagline ?? "");
     setBiography(settings?.biography ?? "");
   }, [settings?.id, settings?.tagline, settings?.biography]);
@@ -1013,6 +1019,20 @@ export function AIPanel() {
     }
   }
 
+  async function saveVisualEffects() {
+    if (!settings?.id) return;
+    setSavingVisuals(true);
+    try {
+      const socials = { ...(settings.socials ?? {}), visual_effects: { smokeOpacity, smokeBlur } } as any;
+      const { error } = await supabase.from("site_settings").update({ socials } as never).eq("id", settings.id);
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["site_settings"] });
+      toast.success("Homepage visual settings saved. Your banner layout and original artwork are unchanged.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save visual settings.");
+    } finally { setSavingVisuals(false); }
+  }
+
   async function saveArtistText() {
     if (!settings?.id) return;
     setSavingText(true);
@@ -1065,6 +1085,13 @@ export function AIPanel() {
           <details className="rounded-2xl border border-border/70 bg-background/50 p-4">
             <summary className="cursor-pointer text-sm font-semibold">Website tools</summary>
             <div className="mt-4 space-y-4">
+            <div className="rounded-2xl border border-primary/30 bg-primary/5 p-4">
+              <div className="flex items-center gap-2"><WandSparkles className="h-4 w-4 text-primary" /><p className="text-sm font-semibold">Visual website editor</p></div>
+              <p className="mt-1 text-xs text-muted-foreground">Adjust the existing homepage smoke effect with visual controls. No code editor, source-code access or layout replacement.</p>
+              <div className="mt-4"><div className="flex items-center justify-between text-xs"><Label>Smoke strength</Label><span className="font-semibold tabular-nums">{Math.round(smokeOpacity * 100)}%</span></div><input aria-label="Smoke strength" type="range" min="0" max="1" step="0.01" value={smokeOpacity} onChange={(e) => setSmokeOpacity(Number(e.target.value))} className="mt-2 w-full accent-[#c9a45c]" /></div>
+              <div className="mt-4"><div className="flex items-center justify-between text-xs"><Label>Smoke softness</Label><span className="font-semibold tabular-nums">{smokeBlur}px</span></div><input aria-label="Smoke softness" type="range" min="8" max="80" step="1" value={smokeBlur} onChange={(e) => setSmokeBlur(Number(e.target.value))} className="mt-2 w-full accent-[#c9a45c]" /></div>
+              <div className="mt-4 flex gap-2"><Button type="button" variant="outline" className="flex-1" onClick={() => { setSmokeOpacity(0.72); setSmokeBlur(42); }}>Reset</Button><Button type="button" className="flex-1" onClick={saveVisualEffects} disabled={savingVisuals || !settings?.id}>{savingVisuals ? "Saving…" : "Save visual changes"}</Button></div>
+            </div>
             <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
               <p className="text-sm font-semibold">Update artist artwork</p>
               <p className="mt-1 text-xs text-muted-foreground">Choose where your uploaded picture should appear. Your website keeps its existing layout.</p>
