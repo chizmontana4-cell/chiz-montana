@@ -191,3 +191,18 @@
   html { scroll-behavior: smooth; }
   ::selection { background: oklch(0.82 0.13 86 / 0.3); }
 }
+
+
+/* CHIZ MONTANA editorial artist-site system */
+html { background: #090909; }
+body { background: #090909; }
+::selection { color: #090909; background: oklch(0.82 0.13 86 / 0.8); }
+.nav-link::after { position:absolute; right:0; bottom:0; left:0; height:1px; content:""; background:var(--primary); transform:scaleX(0); transform-origin:left; transition:transform .25s ease; }
+.nav-link:hover::after, .nav-link.after\\:scale-x-100::after { transform:scaleX(1); }
+.mobile-nav-active { border-color: color-mix(in oklab, var(--primary) 48%, transparent); color:var(--primary); background:color-mix(in oklab, var(--primary) 8%, transparent); }
+.section-kicker { color:var(--primary); font-size:9px; font-weight:800; letter-spacing:.28em; line-height:1.5; text-transform:uppercase; }
+.release-tile { overflow:hidden; border:1px solid rgba(255,255,255,.09); border-radius:1.25rem; background:linear-gradient(155deg,#171717,#0e0e0e); transition:border-color .3s ease,transform .3s ease,box-shadow .3s ease; }
+.release-tile:hover { transform:translateY(-4px); border-color:rgba(214,177,91,.42); box-shadow:0 22px 60px rgba(0,0,0,.32); }
+.event-strip { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.5rem; border:1px solid rgba(214,177,91,.22); border-radius:1.25rem; background:linear-gradient(110deg,rgba(214,177,91,.09),rgba(255,255,255,.025) 55%,rgba(255,255,255,.01)); padding:1.5rem; }
+.hero-art-placeholder { background:radial-gradient(ellipse at 70% 30%,rgba(214,177,91,.24),transparent 45%),linear-gradient(145deg,#242018,#090909 68%); }
+@media (min-width:640px) { .event-strip { padding:2rem 2.25rem; } }
