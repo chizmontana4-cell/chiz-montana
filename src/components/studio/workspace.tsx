@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check, ChevronRight, Eye, Image as ImageIcon,
   LayoutTemplate, Monitor, Palette, RotateCcw, Save, Smartphone, Sparkles,
-  WandSparkles, type LucideIcon,
+  WandSparkles,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchSettings, fetchAllTracks, fetchAllVideos, fetchPhotos } from "@/lib/content";
@@ -11,7 +11,6 @@ import { MediaImage } from "@/components/site/media-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
