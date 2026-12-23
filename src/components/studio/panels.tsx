@@ -16,7 +16,7 @@ import {
   PHOTO_CATEGORIES, VIDEO_CATEGORIES, SOCIAL_PLATFORMS, STREAMING_PLATFORMS,
 } from "@/lib/content";
 import { getSecurityState, updateAdminCredentials, updateSecurity } from "@/lib/ghost.functions";
-import { askAssistant } from "@/lib/ai.functions";
+import { requestChizAI } from "@/lib/chiz-ai";
 
 function useList<T>(key: string, fn: () => Promise<T>) {
   return useQuery({ queryKey: [key], queryFn: fn });
@@ -813,13 +813,13 @@ export function SecurityPanel() {
 
 /* ---------------- AI Assistant ---------------- */
 export function AIPanel() {
-  const ask = useServerFn(askAssistant);
   const qc = useQueryClient();
   const { data: settings } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings });
   const [messages, setMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([
     { role: "assistant", content: "Hey Chiz 👋 I'm your website assistant. I can help plan changes, update your artist images, and work with your website settings. Choose a picture target below to upload a new profile photo or banner." },
   ]);
   const [input, setInput] = useState("");
+  const [mode, setMode] = useState<"chat" | "plan" | "create" | "build">("chat");
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<"profile" | "banner">("profile");
   const [file, setFile] = useState<File | null>(null);
@@ -929,7 +929,7 @@ export function AIPanel() {
       const { data: sessionData } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token;
       if (!accessToken) throw new Error("Please sign in again to use CHIZ AI.");
-      const res = await ask({ data: { accessToken, messages: next.slice(-20) } });
+      const res = await requestChizAI(accessToken, next.slice(-20), mode);
       const reply = res.error ?? res.content ?? "I couldn't create a reply. Please try again.";
       setMessages([...next, { role: "assistant", content: reply }]);
       if (voiceReply) speakReply(reply);
@@ -1144,7 +1144,6 @@ export function SocialPanel() {
 function PublishDraft() {
   const [caption, setCaption] = useState("");
   const [hashtags, setHashtags] = useState("");
-  const ask = useServerFn(askAssistant);
   const [busy, setBusy] = useState(false);
   return (
     <div className="grid gap-4">
@@ -1157,7 +1156,7 @@ function PublishDraft() {
             const { data: sessionData } = await supabase.auth.getSession();
             const accessToken = sessionData.session?.access_token;
             if (!accessToken) throw new Error("Please sign in again to use CHIZ AI.");
-            const res = await ask({ data: { accessToken, messages: [{ role: "user", content: `Give me 20 relevant hashtags (space separated, no numbering) for this post: ${caption}` }] } });
+            const res = await requestChizAI(accessToken, [{ role: "user", content: `Give me 20 relevant hashtags (space separated, no numbering) for this post: ${caption}` }], "create");
             if (res.content) setHashtags(res.content);
           } finally { setBusy(false); }
         }}>Generate hashtags</Button>
