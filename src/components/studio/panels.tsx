@@ -841,17 +841,8 @@ export function AIPanel() {
     setInput("");
     setBusy(true);
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const accessToken = sessionData.session?.access_token;
-      if (!accessToken) throw new Error("Please sign in again to use CHIZ AI.");
-      const response = await fetch("https://chiz-ai.chiz-montana.workers.dev/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-        body: JSON.stringify({ messages: next.slice(-20) }),
-      });
-      const result = await response.json() as { content?: string; error?: string };
-      if (!response.ok) throw new Error(result.error ?? `CHIZ AI request failed (${response.status}).`);
-      setMessages([...next, { role: "assistant", content: result.content ?? "I couldn't create a reply. Please try again." }]);
+      const res = await ask({ data: { messages: next.slice(-20) } });
+      setMessages([...next, { role: "assistant", content: res.error ?? res.content ?? "I couldn't create a reply. Please try again." }]);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Assistant unavailable";
       setMessages([...next, { role: "assistant", content: message }]);
