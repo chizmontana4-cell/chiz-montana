@@ -13,20 +13,23 @@ function fmt(s: number) {
 /** Public audio player. Playback is clamped to a short preview section only. */
 export function AudioPlayer({
   path,
+  src,
   title,
   subtitle,
   className,
   previewStart = 0,
   previewEnd = null,
 }: {
-  path: string | null | undefined;
+  path?: string | null;
+  src?: string | null;
   title: string;
   subtitle?: string | null;
   className?: string;
   previewStart?: number;
   previewEnd?: number | null;
 }) {
-  const url = useMediaUrl(path);
+  const mediaUrl = useMediaUrl(path);
+  const url = src || mediaUrl;
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(previewStart);
