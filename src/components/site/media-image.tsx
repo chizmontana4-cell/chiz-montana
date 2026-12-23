@@ -4,8 +4,7 @@ import { cn } from "@/lib/utils";
 const MEDIA_BUCKET = "media";
 // Keep public image URL construction independent from the Supabase client.
 // The client may be created during SSR, where browser auth/session storage is unavailable.
-const SUPABASE_URL =
-  import.meta.env.VITE_SUPABASE_URL || "https://kjglxbzujtqgdkydhjfj.supabase.co";
+const SUPABASE_URL = "https://kjglxbzujtqgdkydhjfj.supabase.co";
 
 export function useMediaUrl(path: string | null | undefined) {
   if (!path) return null;
@@ -34,5 +33,5 @@ export function MediaImage({
       </div>
     );
   }
-  return <img src={url} alt={alt} loading="lazy" onError={() => setFailedUrl(url)} className={cn("object-cover", className)} />;
+  return <img src={url} alt={alt} loading="eager" decoding="async" referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} className={cn("object-cover", className)} />;
 }
