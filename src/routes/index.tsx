@@ -83,11 +83,16 @@ function Index() {
 
   return (
     <SiteShell>
-      {/* ORIGINAL FULL-WIDTH HERO LAYOUT */}
+      {/* ORIGINAL FULL-WIDTH HERO LAYOUT — visual effects only */}
       <section className="hero-bg relative flex min-h-[100svh] items-center overflow-hidden">
-        <MediaImage path={settings?.hero_image_url} alt="Chiz Montana homepage banner" className="absolute inset-0 h-full w-full scale-105 object-cover opacity-40" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
-        <div className="relative mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6">
+        <MediaImage path={settings?.hero_image_url} alt="Chiz Montana homepage banner" className="absolute inset-0 h-full w-full scale-105 object-cover opacity-85" />
+        <div aria-hidden="true" className="hero-smoke-layer pointer-events-none absolute inset-0 overflow-hidden">
+          <span className="hero-smoke hero-smoke-one" />
+          <span className="hero-smoke hero-smoke-two" />
+          <span className="hero-smoke hero-smoke-three" />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/25 to-background/90" />
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6">
           <MediaImage path={settings?.profile_image_url} alt="Chiz Montana artist profile" className="mb-6 h-28 w-28 rounded-full border border-primary/40 object-cover shadow-2xl sm:h-36 sm:w-36" />
           <p className="animate-fade text-[11px] font-semibold uppercase tracking-[0.45em] text-primary">
             {settings?.tagline || "Amapiano · Hip-Hop · Drill"}
