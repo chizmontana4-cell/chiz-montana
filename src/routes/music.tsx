@@ -13,11 +13,18 @@ import { fetchAlbums, fetchTracks, type Track } from "@/lib/content";
 const TITLE = "Music — Chiz Montana";
 const DESC = "Stream singles, albums and featured releases from Chiz Montana across Amapiano, Hip-Hop and Drill.";
 
-const RELEASES = [
-  { title: "Ngithi We bawo (New)", date: "2026-12-19", label: "Single", mark: "NGITHI\nWE BAWO", tone: "from-amber-200/30 via-yellow-950 to-black" },
-  { title: "Mother and Preyer (Original)", date: "2026-09-27", label: "Single", mark: "MOTHER\nAND PREYER", tone: "from-stone-300/20 via-neutral-900 to-black" },
-];
 const SPOTIFY_ARTIST_URL = "https://open.spotify.com/artist/2cnOIu9Pr4zrYBihe8El8k";
+type AppleRelease = { trackId: number; trackName: string; artistName: string; collectionName: string; artworkUrl100: string; releaseDate: string; trackViewUrl?: string; primaryGenreName?: string; };
+async function fetchAppleReleases(): Promise<AppleRelease[]> {
+  const response = await fetch("https://itunes.apple.com/search?term=Chiz%20Montana&entity=song&limit=200&country=za", { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Music catalogue is temporarily unavailable.");
+  const payload = (await response.json()) as { results?: AppleRelease[] };
+  const seen = new Set<number>();
+  return (payload.results ?? []).filter((item) => item.artistName?.trim().toLowerCase() === "chiz montana")
+    .filter((item) => item.trackId && item.artworkUrl100 && !seen.has(item.trackId) && !!seen.add(item.trackId))
+    .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
+}
+function artwork600(url: string) { return url.replace(/\\d+x\\d+bb\\./, "600x600bb."); }
 
 export const Route = createFileRoute("/music")({
   head: () => ({
@@ -83,6 +90,10 @@ function TrackCard({ track, index }: { track: Track; index: number }) {
 function MusicPage() {
   const { data: tracks = [] } = useQuery({ queryKey: ["tracks"], queryFn: fetchTracks });
   const { data: albums = [] } = useQuery({ queryKey: ["albums"], queryFn: fetchAlbums });
+  const { data: catalogue = [], isLoading: catalogueLoading, isError: catalogueError } = useQuery({
+    queryKey: ["apple-music-catalogue", "chiz-montana"], queryFn: fetchAppleReleases,
+    staleTime: 1000 * 60 * 60 * 6, refetchInterval: 1000 * 60 * 60 * 6, retry: 1,
+  });
   const singles = tracks.filter((t) => !t.album_id);
   const featured = tracks.find((t) => t.is_featured) ?? tracks[0] ?? null;
   const featuredTracks = tracks.filter((t) => t.is_featured);
@@ -138,63 +149,13 @@ function MusicPage() {
       )}
 
       <Section className="pt-2">
-        <Reveal>
-          <div className="relative isolate overflow-hidden rounded-[2rem] border border-primary/25 bg-card shadow-2xl">
-            <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_10%,rgba(232,190,83,0.22),transparent_48%),linear-gradient(135deg,rgba(255,255,255,0.035),transparent_55%)]" />
-            <div className="grid gap-0 sm:grid-cols-[1fr_1fr]">
-              <div className="p-5 sm:p-8">
-                <div className="relative flex aspect-square max-h-[420px] items-end overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-amber-200/25 via-yellow-950 to-black p-6 shadow-2xl sm:p-8">
-                  <div className="absolute -right-10 -top-12 h-64 w-64 rounded-full border border-primary/20" />
-                  <div className="absolute -right-2 top-0 h-48 w-48 rounded-full border border-primary/20" />
-                  <div className="absolute left-6 top-6 text-[10px] font-bold uppercase tracking-[0.5em] text-primary">CHIZ MONTANA</div>
-                  <div className="relative">
-                    <p className="text-[9px] font-bold uppercase tracking-[0.35em] text-primary">New music</p>
-                    <p className="display mt-3 text-5xl leading-[0.9] text-white sm:text-6xl">NGITHI<br />WE BAWO</p>
-                    <p className="mt-4 text-[9px] uppercase tracking-[0.3em] text-white/65">OUT NOW · 2026</p>
-                  </div>
-                </div>
-              </div>
-              <div className="flex min-w-0 flex-col justify-center p-6 pt-0 sm:p-9 sm:pl-4">
-                <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-primary">Latest release</p>
-                <h2 className="display mt-4 text-4xl leading-[0.95] sm:text-6xl">Ngithi We bawo (New)</h2>
-                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">A new sound from Chiz Montana. Listen now and explore the music.</p>
-                <p className="mt-5 text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Released 19 December 2026</p>
-                <a href={SPOTIFY_ARTIST_URL} target="_blank" rel="noreferrer" className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary-foreground transition-transform hover:scale-[1.02] sm:w-fit">
-                  <Play className="h-4 w-4 fill-current" /> Listen now <ArrowUpRight className="h-4 w-4" />
-                </a>
-              </div>
-            </div>
-          </div>
-        </Reveal>
-      </Section>
-
-      <Section className="pt-0">
-        <div className="mb-7 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-primary">The catalogue</p>
-            <h2 className="display mt-2 text-3xl sm:text-4xl">More music</h2>
-          </div>
-          <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Singles · 2026</span>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          {RELEASES.map((release, index) => (
-            <Reveal key={release.title} delay={index * 90}>
-              <a href={SPOTIFY_ARTIST_URL} target="_blank" rel="noreferrer" className="group surface flex items-center gap-4 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 sm:gap-5 sm:p-5">
-                <div className={`relative grid aspect-square w-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br ${release.tone} p-3 shadow-xl sm:w-36`}>
-                  <span className="absolute left-3 top-3 text-[7px] font-bold tracking-[0.3em] text-primary">CHIZ MONTANA</span>
-                  <span className="display whitespace-pre-line text-center text-xl leading-[0.9] text-white sm:text-2xl">{release.mark}</span>
-                  <span className="absolute bottom-3 text-[7px] tracking-[0.3em] text-primary">OFFICIAL RELEASE</span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-primary">{release.label}</p>
-                  <h3 className="display mt-2 text-xl leading-tight sm:text-2xl">{release.title}</h3>
-                  <p className="mt-2 text-[10px] text-muted-foreground">{new Date(release.date + "T00:00:00").toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })}</p>
-                  <span className="mt-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Listen <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" /></span>
-                </div>
-              </a>
-            </Reveal>
-          ))}
-        </div>
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="text-[10px] font-bold uppercase tracking-[0.35em] text-primary">Official catalogue</p><h2 className="display mt-2 text-3xl sm:text-4xl">Latest releases</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground">Original release artwork and music links, refreshed automatically from the public music catalogue.</p></div><span className="rounded-full border border-primary/30 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.2em] text-primary">Auto-updating</span></div>
+        {catalogueLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[0,1,2].map((item) => <div key={item} className="surface aspect-[4/5] animate-pulse rounded-2xl" />)}</div> : catalogue.length > 0 ? <>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{catalogue.map((release, index) => <Reveal key={release.trackId} delay={Math.min(index * 60, 240)}><article className="group surface h-full overflow-hidden rounded-2xl transition-all duration-500 hover:-translate-y-1 hover:border-primary/50">
+            <a href={release.trackViewUrl || SPOTIFY_ARTIST_URL} target="_blank" rel="noreferrer" className="relative block overflow-hidden bg-black"><img src={artwork600(release.artworkUrl100)} alt={`${release.collectionName || release.trackName} cover artwork`} loading={index < 3 ? "eager" : "lazy"} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" /><span className="absolute bottom-4 right-4 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-xl"><Play className="ml-0.5 h-4 w-4 fill-current" /></span></a>
+            <div className="p-5"><p className="text-[9px] font-bold uppercase tracking-[0.28em] text-primary">{release.primaryGenreName || "Chiz Montana"} · {new Date(release.releaseDate).getFullYear()}</p><h3 className="display mt-2 line-clamp-2 text-2xl leading-tight">{release.trackName}</h3><p className="mt-2 truncate text-xs text-muted-foreground">{release.collectionName}</p><div className="mt-5 flex items-center justify-between gap-3 border-t border-border/70 pt-4"><span className="text-[9px] uppercase tracking-[0.18em] text-muted-foreground">{new Date(release.releaseDate).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })}</span><a href={release.trackViewUrl || SPOTIFY_ARTIST_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.16em] text-primary-foreground">Listen <ArrowUpRight className="h-3 w-3" /></a></div></div>
+          </article></Reveal>)}</div><p className="mt-5 text-center text-[9px] uppercase tracking-[0.2em] text-muted-foreground">Catalogue refreshes automatically every six hours</p>
+        </> : <div className="surface rounded-2xl p-8 text-center sm:p-12"><Headphones className="mx-auto h-8 w-8 text-primary" /><h3 className="display mt-4 text-2xl">{catalogueError ? "Catalogue temporarily unavailable" : "New music is on the way"}</h3><p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{catalogueError ? "Please refresh in a little while. The catalogue will check again automatically." : "When your releases appear in the public music catalogue, their official artwork and links will appear here automatically."}</p></div>}
       </Section>
 
       <Section>
