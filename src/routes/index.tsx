@@ -72,6 +72,12 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { data: settings } = useSiteSettings();
+  const studioDesign = (settings?.socials as any)?.studio_design ?? {};
+  const heroHeight = Number(studioDesign.heroHeight ?? 92);
+  const accentColor = typeof studioDesign.accent === "string" ? studioDesign.accent : "#c9a45c";
+  const heroOverlay = Number(studioDesign.heroOverlay ?? 72);
+  const heroAlign = studioDesign.heroAlign === "center" ? "center" : "left";
+  const headingScale = Number(studioDesign.headingScale ?? 100);
   const visualEffects = (settings?.socials as any)?.visual_effects ?? {};
   const smokeOpacity = Math.min(1, Math.max(0, Number(visualEffects.smokeOpacity ?? 0.72)));
   const smokeBlur = Math.min(80, Math.max(8, Number(visualEffects.smokeBlur ?? 42)));
