@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -81,6 +80,7 @@ export const askAssistant = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
+        accessToken: z.string().min(20).max(5000),
         messages: z
           .array(
             z.object({
@@ -96,12 +96,9 @@ export const askAssistant = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" } as never);
     if (roleError || !isAdmin) throw new Error("Administrator access required");
-    const request = getRequest();
-    const authorization = request?.headers.get("authorization");
-    if (!authorization?.startsWith("Bearer ")) throw new Error("Please sign in again to use CHIZ AI.");
     const response = await fetch("https://chiz-ai.chiz-montana.workers.dev/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: authorization },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.accessToken}` },
       body: JSON.stringify({ messages: data.messages }),
     });
     const result = await response.json().catch(() => null) as { content?: string; error?: string } | null;
