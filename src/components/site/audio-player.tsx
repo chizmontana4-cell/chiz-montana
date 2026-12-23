@@ -10,10 +10,7 @@ function fmt(s: number) {
   return `${m}:${r.toString().padStart(2, "0")}`;
 }
 
-/**
- * Public audio player. When previewStart/previewEnd are set, playback is
- * clamped to that section only — the full song stays private.
- */
+/** Public audio player. Playback is clamped to a short preview section only. */
 export function AudioPlayer({
   path,
   title,
@@ -35,10 +32,8 @@ export function AudioPlayer({
   const [time, setTime] = useState(previewStart);
   const [duration, setDuration] = useState(0);
 
-  const MAX_PREVIEW = 50;
+  const MAX_PREVIEW = 15;
   const start = Math.max(0, previewStart || 0);
-  // Safety: the public player never plays more than the saved preview section,
-  // and never more than MAX_PREVIEW seconds of the private source file.
   const end = Math.min(
     previewEnd && previewEnd > start ? previewEnd : start + MAX_PREVIEW,
     start + MAX_PREVIEW,
@@ -49,14 +44,18 @@ export function AudioPlayer({
   useEffect(() => {
     setPlaying(false);
     setTime(start);
+    if (ref.current) {
+      ref.current.pause();
+      ref.current.currentTime = start;
+    }
   }, [url, start]);
 
   function toggle() {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !url) return;
     if (el.paused) {
       if (el.currentTime < start || el.currentTime >= end) el.currentTime = start;
-      void el.play();
+      void el.play().catch(() => setPlaying(false));
       setPlaying(true);
     } else {
       el.pause();
@@ -78,11 +77,7 @@ export function AudioPlayer({
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">
           {title}
-          {isPreview && (
-            <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">
-              Preview
-            </span>
-          )}
+          {isPreview && <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[9px] uppercase tracking-widest text-muted-foreground">Preview</span>}
         </p>
         {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
         <div className="mt-2 flex items-center gap-2">
@@ -117,8 +112,7 @@ export function AudioPlayer({
           }}
           onTimeUpdate={(e) => {
             const el = e.currentTarget;
-            const stop = end;
-            if (el.currentTime >= stop) {
+            if (el.currentTime >= end) {
               el.pause();
               el.currentTime = start;
               setPlaying(false);
