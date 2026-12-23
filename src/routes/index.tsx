@@ -35,9 +35,9 @@ async function fetchAppleReleases(): Promise<AppleRelease[]> {
   const unique = new Map<string, AppleRelease>();
   for (const item of responses.flat()) {
     if (item.artistName?.trim().toLowerCase() !== "chiz montana" || !item.trackId || !item.artworkUrl100) continue;
-    const key = `${item.artistName.trim().toLowerCase()}::${item.trackName.trim().toLowerCase().replace(/\s*\\(original\\)\s*/g, "").replace(/[^a-z0-9]+/g, " ").trim()}`;
+    const key = `${item.artistName.trim().toLowerCase()}::${item.trackName.trim().toLowerCase().replace(/\s*\(original\)\s*/g, "").replace(/[^a-z0-9]+/g, " ").trim()}`;
     const existing = unique.get(key);
-    if (!existing || (item.artworkUrl100.match(/(\d+)x\\d+/)?.[1] ?? "0") > (existing.artworkUrl100.match(/(\d+)x\\d+/)?.[1] ?? "0")) unique.set(key, item);
+    if (!existing || (item.artworkUrl100.match(/(\d+)x\d+/)?.[1] ?? "0") > (existing.artworkUrl100.match(/(\d+)x\d+/)?.[1] ?? "0")) unique.set(key, item);
   }
   return [...unique.values()].sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
 }
