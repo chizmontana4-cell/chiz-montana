@@ -13,11 +13,11 @@ import { fetchAlbums, fetchTracks, type Track } from "@/lib/content";
 const TITLE = "Music — Chiz Montana";
 const DESC = "Stream singles, albums and featured releases from Chiz Montana across Amapiano, Hip-Hop and Drill.";
 
-const ZONINGO_RELEASES = [
-  { title: "Ngithi We bawo (New)", date: "2026-12-19", label: "Latest release" },
-  { title: "Mother and Preyer (Original)", date: "2026-09-27", label: "Released" },
+const RELEASES = [
+  { title: "Ngithi We bawo (New)", date: "2026-12-19", label: "Single", mark: "NGITHI\nWE BAWO", tone: "from-amber-200/30 via-yellow-950 to-black" },
+  { title: "Mother and Preyer (Original)", date: "2026-09-27", label: "Single", mark: "MOTHER\nAND PREYER", tone: "from-stone-300/20 via-neutral-900 to-black" },
 ];
-const ZONINGO_ARTIST_URL = "https://zoningo.app/chiz-montana";
+const SPOTIFY_ARTIST_URL = "https://open.spotify.com/artist/2cnOIu9Pr4zrYBihe8El8k";
 
 export const Route = createFileRoute("/music")({
   head: () => ({
@@ -138,32 +138,63 @@ function MusicPage() {
       )}
 
       <Section className="pt-2">
-        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-primary">Available on Zoningo</p>
-            <h2 className="display mt-2 text-3xl sm:text-4xl">Chiz Montana releases</h2>
-            <p className="mt-2 max-w-xl text-sm text-muted-foreground">These releases are already live on Zoningo. Open the artist page to hear the previews and find the streaming links.</p>
+        <Reveal>
+          <div className="relative isolate overflow-hidden rounded-[2rem] border border-primary/25 bg-card shadow-2xl">
+            <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_10%,rgba(232,190,83,0.22),transparent_48%),linear-gradient(135deg,rgba(255,255,255,0.035),transparent_55%)]" />
+            <div className="grid gap-0 sm:grid-cols-[1fr_1fr]">
+              <div className="p-5 sm:p-8">
+                <div className="relative flex aspect-square max-h-[420px] items-end overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-amber-200/25 via-yellow-950 to-black p-6 shadow-2xl sm:p-8">
+                  <div className="absolute -right-10 -top-12 h-64 w-64 rounded-full border border-primary/20" />
+                  <div className="absolute -right-2 top-0 h-48 w-48 rounded-full border border-primary/20" />
+                  <div className="absolute left-6 top-6 text-[10px] font-bold uppercase tracking-[0.5em] text-primary">CHIZ MONTANA</div>
+                  <div className="relative">
+                    <p className="text-[9px] font-bold uppercase tracking-[0.35em] text-primary">New music</p>
+                    <p className="display mt-3 text-5xl leading-[0.9] text-white sm:text-6xl">NGITHI<br />WE BAWO</p>
+                    <p className="mt-4 text-[9px] uppercase tracking-[0.3em] text-white/65">OUT NOW · 2026</p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex min-w-0 flex-col justify-center p-6 pt-0 sm:p-9 sm:pl-4">
+                <p className="text-[10px] font-bold uppercase tracking-[0.4em] text-primary">Latest release</p>
+                <h2 className="display mt-4 text-4xl leading-[0.95] sm:text-6xl">Ngithi We bawo (New)</h2>
+                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">A new sound from Chiz Montana. Listen now and explore the music.</p>
+                <p className="mt-5 text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Released 19 December 2026</p>
+                <a href={SPOTIFY_ARTIST_URL} target="_blank" rel="noreferrer" className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary-foreground transition-transform hover:scale-[1.02] sm:w-fit">
+                  <Play className="h-4 w-4 fill-current" /> Listen now <ArrowUpRight className="h-4 w-4" />
+                </a>
+              </div>
+            </div>
           </div>
-          <a href={ZONINGO_ARTIST_URL} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-primary-foreground transition-transform hover:scale-105">
-            Listen on Zoningo <ArrowUpRight className="h-4 w-4" />
-          </a>
+        </Reveal>
+      </Section>
+
+      <Section className="pt-0">
+        <div className="mb-7 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-primary">The catalogue</p>
+            <h2 className="display mt-2 text-3xl sm:text-4xl">More music</h2>
+          </div>
+          <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Singles · 2026</span>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {ZONINGO_RELEASES.map((release, index) => (
-            <a key={release.title} href={ZONINGO_ARTIST_URL} target="_blank" rel="noreferrer" className="surface group flex items-center gap-4 rounded-2xl p-4 transition-all hover:-translate-y-1 hover:border-primary/40 sm:p-5">
-              <div className="grid aspect-square w-20 shrink-0 place-items-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/20 via-card to-background text-primary sm:w-24">
-                <Disc3 className="h-9 w-9 transition-transform duration-500 group-hover:rotate-12" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-primary">{release.label}</p>
-                <h3 className="display mt-1 text-xl leading-tight sm:text-2xl">{release.title}</h3>
-                <p className="mt-2 text-[10px] text-muted-foreground">{new Date(release.date + "T00:00:00").toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary">Hear preview <ArrowUpRight className="h-3 w-3" /></span>
-              </div>
-            </a>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {RELEASES.map((release, index) => (
+            <Reveal key={release.title} delay={index * 90}>
+              <a href={SPOTIFY_ARTIST_URL} target="_blank" rel="noreferrer" className="group surface flex items-center gap-4 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 sm:gap-5 sm:p-5">
+                <div className={`relative grid aspect-square w-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br ${release.tone} p-3 shadow-xl sm:w-36`}>
+                  <span className="absolute left-3 top-3 text-[7px] font-bold tracking-[0.3em] text-primary">CHIZ MONTANA</span>
+                  <span className="display whitespace-pre-line text-center text-xl leading-[0.9] text-white sm:text-2xl">{release.mark}</span>
+                  <span className="absolute bottom-3 text-[7px] tracking-[0.3em] text-primary">OFFICIAL RELEASE</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-primary">{release.label}</p>
+                  <h3 className="display mt-2 text-xl leading-tight sm:text-2xl">{release.title}</h3>
+                  <p className="mt-2 text-[10px] text-muted-foreground">{new Date(release.date + "T00:00:00").toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })}</p>
+                  <span className="mt-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Listen <ArrowUpRight className="h-3 w-3 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" /></span>
+                </div>
+              </a>
+            </Reveal>
           ))}
         </div>
-        <p className="mt-3 text-[10px] text-muted-foreground">Artwork and preview playback are opened on Zoningo for now. We’ll work on bringing them directly onto this website next.</p>
       </Section>
 
       <Section>
@@ -237,10 +268,10 @@ function MusicPage() {
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">Keep the music close</p>
             <h2 className="display mt-2 text-2xl">Follow Chiz Montana</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Find the releases on your favourite streaming platform.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Follow Chiz Montana and listen to the music.</p>
           </div>
-          <a href="https://zoningo.app/chiz-montana" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-primary/50 px-5 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-primary transition-colors hover:bg-primary hover:text-primary-foreground">
-            Artist page <ArrowUpRight className="h-4 w-4" />
+          <a href={SPOTIFY_ARTIST_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full border border-primary/50 px-5 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-primary transition-colors hover:bg-primary hover:text-primary-foreground">
+            Listen on Spotify <ArrowUpRight className="h-4 w-4" />
           </a>
         </div>
       </Section>
