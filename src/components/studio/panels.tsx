@@ -1094,7 +1094,7 @@ export function AIPanel() {
                 <span className="mt-1 text-[11px] text-muted-foreground">JPG, PNG or WebP · max 8 MB</span>
                 <input id="chiz-ai-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
-              {file && <div className="mt-3 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{target === "profile" ? "Will replace profile picture" : "Will replace homepage banner"}</span><Button type="button" size="sm" onClick={applyImage} disabled={savingImage}>{savingImage ? "Saving…" : "Save to website"}</Button></div>}
+              {file && <div className="mt-3 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{target === "profile" ? "Will replace profile picture" : "Will replace homepage banner"}</span><Button type="button" size="sm" onClick={() => void applyImage()} disabled={savingImage}>{savingImage ? "Saving…" : "Save to website"}</Button></div>}
               <div className="mt-5 border-t border-border/70 pt-4">
                 <p className="text-sm font-semibold">Create new artwork with AI</p>
                 <p className="mt-1 text-xs text-muted-foreground">Describe a fresh design for your {target === "profile" ? "profile picture" : "homepage banner"}.</p>
