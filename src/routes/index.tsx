@@ -9,7 +9,7 @@ import { AudioPlayer } from "@/components/site/audio-player";
 import { StreamingLinks } from "@/components/site/streaming-links";
 import { Countdown } from "@/components/site/countdown";
 import { GhostTrigger } from "@/components/site/ghost-gate";
-import { fetchTracks, fetchVideos, fetchEvents } from "@/lib/content";
+import { fetchTracks, fetchVideos, fetchEvents, fetchPhotos } from "@/lib/content";
 
 type AppleRelease = { trackId: number; trackName: string; artistName: string; collectionName: string; artworkUrl100: string; releaseDate: string; trackViewUrl?: string; previewUrl?: string; primaryGenreName?: string; };
 
@@ -74,6 +74,7 @@ function Index() {
   const { data: tracks = [] } = useQuery({ queryKey: ["tracks"], queryFn: fetchTracks });
   const { data: catalogue = [] } = useQuery({ queryKey: ["apple-music-catalogue", "chiz-montana"], queryFn: fetchAppleReleases, staleTime: 1000 * 60 * 60 * 6, refetchInterval: 1000 * 60 * 60 * 6, retry: 1 });
   const { data: videos = [] } = useQuery({ queryKey: ["videos"], queryFn: fetchVideos });
+  const { data: photos = [] } = useQuery({ queryKey: ["photos"], queryFn: fetchPhotos });
   const { data: events = [] } = useQuery({ queryKey: ["events"], queryFn: fetchEvents });
 
   const latest = tracks.find((t) => t.is_featured) ?? tracks[0] ?? null;
@@ -170,6 +171,27 @@ function Index() {
           </Reveal>
         ) : <EmptyState title="No videos published yet" hint="Music videos and live footage land here." />}
       </Section>
+
+      {/* PUBLIC PHOTO GALLERY */}
+      {photos.length > 0 && (
+        <Section className="pt-0">
+          <Reveal>
+            <div className="mb-7 flex items-end justify-between gap-4">
+              <div><SectionHeading eyebrow="Behind the scenes" title="Chiz Montana in pictures" /></div>
+              <Link to="/gallery" className="shrink-0 text-xs font-bold uppercase tracking-[0.15em] text-primary">View Gallery <ArrowRight className="ml-1 inline h-3.5 w-3.5" /></Link>
+            </div>
+          </Reveal>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {photos.slice(0, 6).map((photo, index) => (
+              <Reveal key={photo.id} delay={index * 45}>
+                <Link to="/gallery" className="block overflow-hidden rounded-xl border border-border">
+                  <MediaImage path={photo.image_url} alt={photo.caption || "Chiz Montana"} className="aspect-[4/5] w-full transition-transform duration-500 hover:scale-105" />
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {/* NEXT SHOW */}
       {nextEvent && (
