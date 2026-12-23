@@ -16,15 +16,26 @@ const DESC = "Stream singles, albums and featured releases from Chiz Montana acr
 const SPOTIFY_ARTIST_URL = "https://open.spotify.com/artist/2cnOIu9Pr4zrYBihe8El8k";
 type AppleRelease = { trackId: number; trackName: string; artistName: string; collectionName: string; artworkUrl100: string; releaseDate: string; trackViewUrl?: string; primaryGenreName?: string; };
 async function fetchAppleReleases(): Promise<AppleRelease[]> {
-  const response = await fetch("https://itunes.apple.com/search?term=Chiz%20Montana&entity=song&limit=200&country=za", { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error("Music catalogue is temporarily unavailable.");
-  const payload = (await response.json()) as { results?: AppleRelease[] };
+  // Search the artist catalogue AND each known release title separately.
+  // Apple's artist-wide search can omit older releases from its first 200 results.
+  const terms = ["Chiz Montana", "Mother and Preyer Chiz Montana", "Ngithi We bawo Chiz Montana"];
+  const responses = await Promise.all(terms.map(async (term) => {
+    const url = new URL("https://itunes.apple.com/search");
+    url.searchParams.set("term", term);
+    url.searchParams.set("entity", "song");
+    url.searchParams.set("limit", "100");
+    url.searchParams.set("country", "za");
+    const response = await fetch(url.toString(), { headers: { Accept: "application/json" } });
+    if (!response.ok) return [];
+    const payload = (await response.json()) as { results?: AppleRelease[] };
+    return payload.results ?? [];
+  }));
   const seen = new Set<number>();
-  return (payload.results ?? []).filter((item) => item.artistName?.trim().toLowerCase() === "chiz montana")
+  return responses.flat().filter((item) => item.artistName?.trim().toLowerCase() === "chiz montana")
     .filter((item) => item.trackId && item.artworkUrl100 && !seen.has(item.trackId) && !!seen.add(item.trackId))
     .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
 }
-function artwork600(url: string) { return url.replace(/\d+x\d+bb\./, "600x600bb."); }
+function artwork600(url: string) { return url.replace(/\\d+x\\d+bb\\./, "600x600bb."); }
 
 export const Route = createFileRoute("/music")({
   head: () => ({
@@ -158,7 +169,7 @@ function MusicPage() {
         </> : <div className="surface rounded-2xl p-8 text-center sm:p-12"><Headphones className="mx-auto h-8 w-8 text-primary" /><h3 className="display mt-4 text-2xl">{catalogueError ? "Catalogue temporarily unavailable" : "New music is on the way"}</h3><p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">{catalogueError ? "Please refresh in a little while. The catalogue will check again automatically." : "When your releases appear in the public music catalogue, their official artwork and links will appear here automatically."}</p></div>}
       </Section>
 
-      <Section>
+      {(tracks.length > 0 || albums.length > 0) && <Section>
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-primary">Explore the catalogue</p>
@@ -223,7 +234,7 @@ function MusicPage() {
             )}
           </TabsContent>
         </Tabs>
-      </Section>
+      </Section>}
       <Section className="pt-0">
         <div className="surface flex flex-col items-start justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center sm:p-8">
           <div>
