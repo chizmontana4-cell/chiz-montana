@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Play, Video as VideoIcon, ArrowRight, ArrowUpRight, CalendarDays } from "lucide-react";
+import { Play, Video as VideoIcon, ArrowRight, CalendarDays } from "lucide-react";
 import { SiteShell, useSiteSettings } from "@/components/site/site-shell";
 import { Section, SectionHeading, EmptyState } from "@/components/site/section";
 import { Reveal } from "@/components/site/reveal";
