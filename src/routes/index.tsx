@@ -4,7 +4,7 @@ import { Play, Video as VideoIcon, ArrowRight, CalendarDays } from "lucide-react
 import { SiteShell, useSiteSettings } from "@/components/site/site-shell";
 import { Section, SectionHeading, EmptyState } from "@/components/site/section";
 import { Reveal } from "@/components/site/reveal";
-import { MediaImage, useMediaUrl } from "@/components/site/media-image";
+import { MediaImage } from "@/components/site/media-image";
 import { AudioPlayer } from "@/components/site/audio-player";
 import { StreamingLinks } from "@/components/site/streaming-links";
 import { Countdown } from "@/components/site/countdown";
@@ -79,21 +79,15 @@ function Index() {
   const latest = tracks.find((t) => t.is_featured) ?? tracks[0] ?? null;
   const featuredVideo = videos.find((v) => v.is_featured) ?? videos[0] ?? null;
   const nextEvent = events.find((e) => new Date(e.starts_at).getTime() > Date.now()) ?? null;
-  const heroUrl = useMediaUrl(settings?.hero_image_url);
-  const profileUrl = useMediaUrl(settings?.profile_image_url);
 
   return (
     <SiteShell>
       {/* ORIGINAL FULL-WIDTH HERO LAYOUT */}
       <section className="hero-bg relative flex min-h-[100svh] items-center overflow-hidden">
-        {heroUrl && (
-          <img src={heroUrl} alt="Chiz Montana homepage banner" className="absolute inset-0 h-full w-full scale-105 object-cover opacity-40" />
-        )}
+        <MediaImage path={settings?.hero_image_url} alt="Chiz Montana homepage banner" className="absolute inset-0 h-full w-full scale-105 object-cover opacity-40" />
         <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
         <div className="relative mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6">
-          {profileUrl && (
-            <img src={profileUrl} alt="Chiz Montana artist profile" className="mb-6 h-28 w-28 rounded-full border border-primary/40 object-cover shadow-2xl sm:h-36 sm:w-36" />
-          )}
+          <MediaImage path={settings?.profile_image_url} alt="Chiz Montana artist profile" className="mb-6 h-28 w-28 rounded-full border border-primary/40 object-cover shadow-2xl sm:h-36 sm:w-36" />
           <p className="animate-fade text-[11px] font-semibold uppercase tracking-[0.45em] text-primary">
             {settings?.tagline || "Amapiano · Hip-Hop · Drill"}
           </p>
