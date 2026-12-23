@@ -635,8 +635,8 @@ export function MessagesPanel() {
 
 /* ---------------- Settings ---------------- */
 export function SettingsPanel() {
-  const { data: settings } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings });
-  const refresh = useRefresh();
+  const { data: settings } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings, refetchOnMount: "always" });
+  const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -662,10 +662,12 @@ export function SettingsPanel() {
       };
       if (profile && profile.size) patch.profile_image_url = await uploadMedia(profile, "brand");
       if (hero && hero.size) patch.hero_image_url = await uploadMedia(hero, "brand");
-      const { error } = await supabase.from("site_settings").update(patch as never).eq("id", settings.id);
+      const { data: saved, error } = await supabase.from("site_settings").update(patch as never).eq("id", settings.id).select("*").single();
       if (error) throw error;
-      toast.success("Settings saved");
-      refresh(["site_settings"]);
+      if (!saved) throw new Error("Supabase did not confirm that the settings were saved.");
+      qc.setQueryData(["site_settings"], saved);
+      await qc.invalidateQueries({ queryKey: ["site_settings"] });
+      toast.success("Settings saved and published");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Save failed");
     } finally { setSaving(false); }
