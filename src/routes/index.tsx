@@ -21,7 +21,7 @@ async function fetchAppleReleases(): Promise<AppleRelease[]> {
     .filter((item) => item.trackId && item.artworkUrl100 && !seen.has(item.trackId) && !!seen.add(item.trackId))
     .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
 }
-function artwork600(url: string) { return url.replace(/\\d+x\\d+bb\\./, "600x600bb."); }
+function artwork600(url: string) { return url.replace(/\d+x\d+bb\./, "600x600bb."); }
 
 const TITLE = "Chiz Montana — Official Artist Site";
 const DESC =
