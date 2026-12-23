@@ -339,7 +339,7 @@ export function VideoPanel() {
       const video_url = file && file.size ? await uploadMedia(file, "videos") : external;
       const thumbFile = f.get("thumb") as File;
       const thumbnail_url = thumbFile && thumbFile.size ? await uploadMedia(thumbFile, "thumbnails") : null;
-      const { data: created, error } = await supabase.from("videos").insert({
+      const { error } = await supabase.from("videos").insert({
         title: String(f.get("title")),
         description: String(f.get("description") || "") || null,
         video_url,
@@ -350,7 +350,7 @@ export function VideoPanel() {
         preview_start: 0,
         // Publish the first 50 seconds immediately; the editor can adjust this later.
         preview_end: 50,
-      } as never).select("id, title, video_url").single();
+      } as never);
       if (error) throw error;
       e.currentTarget.reset();
       refresh(["videos", "all-videos"]);
