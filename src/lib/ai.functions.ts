@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -95,15 +96,15 @@ export const askAssistant = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" } as never);
     if (roleError || !isAdmin) throw new Error("Administrator access required");
-    const geminiKey = process.env.GEMINI_API_KEY;
-    if (geminiKey) return askGemini(data.messages, geminiKey);
-
-    const ownKey = process.env.AI_API_KEY;
-    const lovableKey = process.env.LOVABLE_API_KEY;
-    const key = ownKey ?? lovableKey;
-    if (key) return askCompatibleGateway(data.messages, key, Boolean(ownKey));
-
-    return {
-      error: "Gemini is not connected yet. Add your free Google AI Studio API key as the GEMINI_API_KEY secret in Cloudflare, then the assistant can reply.",
-    };
+    const request = getRequest();
+    const authorization = request?.headers.get("authorization");
+    if (!authorization?.startsWith("Bearer ")) throw new Error("Please sign in again to use CHIZ AI.");
+    const response = await fetch("https://chiz-ai.chiz-montana.workers.dev/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: authorization },
+      body: JSON.stringify({ messages: data.messages }),
+    });
+    const result = await response.json().catch(() => null) as { content?: string; error?: string } | null;
+    if (!response.ok) throw new Error(result?.error ?? `CHIZ AI request failed (${response.status}).`);
+    return { content: result?.content ?? "CHIZ AI returned an empty response." };
   });
