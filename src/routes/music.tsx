@@ -13,6 +13,12 @@ import { fetchAlbums, fetchTracks, type Track } from "@/lib/content";
 const TITLE = "Music — Chiz Montana";
 const DESC = "Stream singles, albums and featured releases from Chiz Montana across Amapiano, Hip-Hop and Drill.";
 
+const ZONINGO_RELEASES = [
+  { title: "Ngithi We bawo (New)", date: "2026-12-19", label: "Latest release" },
+  { title: "Mother and Preyer (Original)", date: "2026-09-27", label: "Released" },
+];
+const ZONINGO_ARTIST_URL = "https://zoningo.app/chiz-montana";
+
 export const Route = createFileRoute("/music")({
   head: () => ({
     meta: [
@@ -130,6 +136,35 @@ function MusicPage() {
           </Reveal>
         </Section>
       )}
+
+      <Section className="pt-2">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-primary">Available on Zoningo</p>
+            <h2 className="display mt-2 text-3xl sm:text-4xl">Chiz Montana releases</h2>
+            <p className="mt-2 max-w-xl text-sm text-muted-foreground">These releases are already live on Zoningo. Open the artist page to hear the previews and find the streaming links.</p>
+          </div>
+          <a href={ZONINGO_ARTIST_URL} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-primary-foreground transition-transform hover:scale-105">
+            Listen on Zoningo <ArrowUpRight className="h-4 w-4" />
+          </a>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {ZONINGO_RELEASES.map((release, index) => (
+            <a key={release.title} href={ZONINGO_ARTIST_URL} target="_blank" rel="noreferrer" className="surface group flex items-center gap-4 rounded-2xl p-4 transition-all hover:-translate-y-1 hover:border-primary/40 sm:p-5">
+              <div className="grid aspect-square w-20 shrink-0 place-items-center rounded-xl border border-primary/25 bg-gradient-to-br from-primary/20 via-card to-background text-primary sm:w-24">
+                <Disc3 className="h-9 w-9 transition-transform duration-500 group-hover:rotate-12" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-primary">{release.label}</p>
+                <h3 className="display mt-1 text-xl leading-tight sm:text-2xl">{release.title}</h3>
+                <p className="mt-2 text-[10px] text-muted-foreground">{new Date(release.date + "T00:00:00").toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })}</p>
+                <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary">Hear preview <ArrowUpRight className="h-3 w-3" /></span>
+              </div>
+            </a>
+          ))}
+        </div>
+        <p className="mt-3 text-[10px] text-muted-foreground">Artwork and preview playback are opened on Zoningo for now. We’ll work on bringing them directly onto this website next.</p>
+      </Section>
 
       <Section>
         <div className="mb-8 flex items-end justify-between gap-4">
