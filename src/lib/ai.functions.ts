@@ -92,7 +92,9 @@ export const askAssistant = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" } as never);
+    if (roleError || !isAdmin) throw new Error("Administrator access required");
     const geminiKey = process.env.GEMINI_API_KEY;
     if (geminiKey) return askGemini(data.messages, geminiKey);
 
