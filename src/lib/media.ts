@@ -13,12 +13,13 @@ export async function uploadMedia(file: File, folder: string) {
   return path;
 }
 
-export async function signedUrl(path: string | null | undefined, ttl = 3600) {
+// The media bucket is public. Use stable public URLs for site images so
+// visitors do not depend on temporary signed URLs or an admin session.
+export async function signedUrl(path: string | null | undefined, _ttl = 3600) {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, ttl);
-  if (error) return null;
-  return data.signedUrl;
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+  return data.publicUrl || null;
 }
 
 export async function removeMedia(path: string | null | undefined) {
