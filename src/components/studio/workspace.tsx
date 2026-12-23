@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowUpRight, Check, ChevronRight, CirclePlay, Copy, Eye, Image as ImageIcon,
+  Check, ChevronRight, Eye, Image as ImageIcon,
   LayoutTemplate, Monitor, Palette, RotateCcw, Save, Smartphone, Sparkles,
   WandSparkles, type LucideIcon,
 } from "lucide-react";
