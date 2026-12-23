@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
 
 const MEDIA_BUCKET = "media";
 // Keep public image URL construction independent from the Supabase client.
@@ -9,8 +10,8 @@ const SUPABASE_URL = "https://kjglxbzujtqgdkydhjfj.supabase.co";
 export function useMediaUrl(path: string | null | undefined) {
   if (!path) return null;
   if (path.startsWith("http://") || path.startsWith("https://")) return path;
-  const safePath = path.split("/").map(encodeURIComponent).join("/");
-  return `${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/${safePath}`;
+  const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+  return data.publicUrl || null;
 }
 
 export function MediaImage({
@@ -29,7 +30,7 @@ export function MediaImage({
   if (!url || failedUrl === url) {
     return (
       <div className={cn("flex items-center justify-center bg-secondary/60", className)}>
-        {fallback ?? <span className="text-xs uppercase tracking-widest text-muted-foreground">{alt || "Chiz Montana"}</span>}
+        {fallback ?? null}
       </div>
     );
   }
