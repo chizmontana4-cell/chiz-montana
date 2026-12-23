@@ -72,6 +72,7 @@ export function StudioDesignerPanel() {
       const { error } = await supabase.from("site_settings").update({ socials } as never).eq("id", settings.data.id);
       if (error) throw error;
       await qc.invalidateQueries({ queryKey: ["site_settings"] });
+      localStorage.removeItem("cm-studio-design-draft");
       toast.success("Your approved visual design has been published.");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not publish design."); }
     finally { setSaving(false); }
