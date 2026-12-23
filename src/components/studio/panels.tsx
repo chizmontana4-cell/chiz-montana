@@ -825,8 +825,12 @@ export function AIPanel() {
     setBusy(true);
     try {
       const res = await ask({ data: { messages: next } });
-      if (res.error) toast.error(res.error);
-      else setMessages([...next, { role: "assistant", content: res.content ?? "" }]);
+      if (res.error) {
+        toast.error(res.error);
+        setMessages([...next, { role: "assistant", content: res.error }]);
+      } else {
+        setMessages([...next, { role: "assistant", content: res.content ?? "" }]);
+      }
     } catch {
       toast.error("Assistant unavailable");
     } finally { setBusy(false); }
