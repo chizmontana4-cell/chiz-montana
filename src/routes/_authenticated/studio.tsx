@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/studio")({
   component: Studio,
 });
 
-const NAV = [
+const NAV: { group: string; items: { id: string; label: string; icon: LucideIcon; accent?: boolean }[] }[] = [
   { group: "Workspace", items: [
     { id: "dashboard", label: "Overview", icon: LayoutDashboard },
     { id: "designer", label: "Website Designer", icon: Palette, accent: true },
