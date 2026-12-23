@@ -161,7 +161,7 @@ export function MusicPanel() {
         </Panel>
       )}
       <Panel title="Release Center" description="Upload a song with artwork, credits, lyrics and streaming links.">
-        <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+        <form onSubmit={submit} onChange={() => setSavedMessage(false)} className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2"><Label>Title</Label><Input name="title" required className="mt-1" /></div>
           <div><Label>Audio file</Label><Input name="audio" type="file" accept="audio/*" required className="mt-1" /></div>
           <div><Label>Cover artwork</Label><Input name="cover" type="file" accept="image/*" className="mt-1" /></div>
@@ -640,6 +640,7 @@ export function SettingsPanel() {
   const { data: settings, isLoading, isError, error } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings, refetchOnMount: "always" });
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const [savedMessage, setSavedMessage] = useState(false);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -669,7 +670,8 @@ export function SettingsPanel() {
       if (!saved) throw new Error("Supabase did not confirm that the settings were saved.");
       qc.setQueryData(["site_settings"], saved);
       await qc.invalidateQueries({ queryKey: ["site_settings"] });
-      toast.success("Settings saved and published");
+      setSavedMessage(true);
+      toast.success("Settings saved successfully");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Save failed");
     } finally { setSaving(false); }
@@ -697,7 +699,7 @@ export function SettingsPanel() {
             </div>
           ))}
         </div>
-        <div className="md:col-span-2"><Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save settings"}</Button></div>
+        <div className="md:col-span-2 space-y-2"><Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save settings"}</Button>{savedMessage && <p role="status" className="text-sm font-medium text-emerald-500">✓ Settings saved successfully. Your public website will use these saved changes.</p>}</div>
       </form>
     </Panel>
   );
