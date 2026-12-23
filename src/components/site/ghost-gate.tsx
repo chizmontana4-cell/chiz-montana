@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -170,9 +171,9 @@ export function GhostTrigger({ className }: { className?: string }) {
         />
       </span>
 
-      {stage !== "idle" && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 px-6 backdrop-blur-xl">
-          <div className="relative w-full max-w-sm rounded-2xl border border-border/60 bg-card/70 p-8 shadow-2xl backdrop-blur-2xl">
+      {stage !== "idle" && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-background px-4 py-6 sm:px-6">
+          <div className="relative my-auto max-h-[calc(100dvh-3rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl sm:p-8">
             <button
               type="button"
               onClick={close}
@@ -285,7 +286,8 @@ export function GhostTrigger({ className }: { className?: string }) {
               </form>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
