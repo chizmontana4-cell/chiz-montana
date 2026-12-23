@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Trash2, Send, Mic, MicOff, Volume2 } from "lucide-react";
+import { Trash2, Send, Mic, MicOff, Volume2, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadMedia, removeMedia } from "@/lib/media";
 import { Button } from "@/components/ui/button";
@@ -820,6 +820,7 @@ export function AIPanel() {
     { role: "assistant", content: "Hey Chiz 👋 I'm your website assistant. I can help plan changes, update your artist images, and work with your website settings. Choose a picture target below to upload a new profile photo or banner." },
   ]);
   const [input, setInput] = useState("");
+  const [chatHistory, setChatHistory] = useState<{ id: string; title: string; messages: { role: "user" | "assistant"; content: string }[] }[]>([]);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<"profile" | "banner">("profile");
   const [file, setFile] = useState<File | null>(null);
@@ -1015,7 +1016,7 @@ export function AIPanel() {
 
   return (
     <div className="space-y-6">
-      <Panel title="CHIZ AI — Website Designer" description="Powered by Cloudflare Workers AI. Chat with your website assistant and save artist profile changes.">
+      <Panel title="CHIZ AI" description="Your personal AI. Talk, think things through, and work on your website together.">
         <div className="mb-5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
@@ -1042,7 +1043,7 @@ export function AIPanel() {
               <p className="text-sm font-semibold">Chat with CHIZ AI</p>
               <span className="text-[10px] uppercase tracking-widest text-primary">Llama 3.3 · Free daily allowance</span>
             </div>
-            <div className="max-h-[360px] min-h-[220px] space-y-3 overflow-y-auto rounded-xl bg-card/50 p-3">
+            <div className="min-h-[55vh] max-h-[65vh] space-y-3 overflow-y-auto rounded-xl bg-card/50 p-4">
               {messages.map((m, i) => (
                 <div key={i} className={m.role === "user" ? "text-right" : ""}>
                   <div className={`inline-block max-w-[95%] whitespace-pre-wrap rounded-2xl px-3 py-2.5 text-sm ${m.role === "user" ? "bg-primary/15 text-foreground" : "border border-border/60 bg-background text-muted-foreground"}`}>
@@ -1056,7 +1057,7 @@ export function AIPanel() {
               {quick.map((q) => <button key={q} type="button" disabled={busy} onClick={() => send(q)} className="rounded-full border border-border px-3 py-1.5 text-left text-[11px] text-muted-foreground hover:border-primary hover:text-primary disabled:opacity-50">{q}</button>)}
             </div>
             <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="mt-3 flex gap-2">
-              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Tell CHIZ AI what you want…" />
+              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Message CHIZ AI…" />
               <Button type="submit" disabled={busy || !input.trim()}><Send className="h-4 w-4" /></Button>
             </form>
           </div>
