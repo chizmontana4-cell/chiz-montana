@@ -459,11 +459,13 @@ export function GalleryPanel() {
     try {
       for (const file of files) {
         const image_url = await uploadMedia(file, "photos");
-        await supabase.from("photos").insert({
+        const { error } = await supabase.from("photos").insert({
           image_url,
           caption: String(f.get("caption") || "") || null,
           category: String(f.get("category") || "professional"),
+          is_published: true,
         } as never);
+        if (error) throw error;
       }
       toast.success("Photos uploaded");
       e.currentTarget.reset();
