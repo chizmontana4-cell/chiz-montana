@@ -841,8 +841,17 @@ export function AIPanel() {
     setInput("");
     setBusy(true);
     try {
-      const res = await ask({ data: { messages: next.slice(-20) } });
-      setMessages([...next, { role: "assistant", content: res.error ?? res.content ?? "I couldn't create a reply. Please try again." }]);
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Please sign in again to use CHIZ AI.");
+      const response = await fetch("https://chiz-ai.chiz-montana.workers.dev/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({ messages: next.slice(-20) }),
+      });
+      const result = await response.json() as { content?: string; error?: string };
+      if (!response.ok) throw new Error(result.error ?? `CHIZ AI request failed (${response.status}).`);
+      setMessages([...next, { role: "assistant", content: result.content ?? "I couldn't create a reply. Please try again." }]);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Assistant unavailable";
       setMessages([...next, { role: "assistant", content: message }]);
@@ -892,7 +901,7 @@ export function AIPanel() {
 
   return (
     <div className="space-y-6">
-      <Panel title="CHIZ AI — Website Designer" description="Talk to your website assistant, upload new artwork, and save changes to your live site settings.">
+      <Panel title="CHIZ AI — Website Designer" description="Powered by Cloudflare Workers AI. Chat with your website assistant and save artist profile changes.">
         <div className="mb-5 flex flex-wrap gap-2">
           <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary">Artist workspace</span>
           <span className="rounded-full border border-border px-3 py-1 text-[10px] uppercase tracking-widest text-muted-foreground">Protected studio access</span>
@@ -901,7 +910,7 @@ export function AIPanel() {
           <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <p className="text-sm font-semibold">Chat with CHIZ AI</p>
-              <span className="text-[10px] uppercase tracking-widest text-primary">AI assistant</span>
+              <span className="text-[10px] uppercase tracking-widest text-primary">Llama 3.3 · Free daily allowance</span>
             </div>
             <div className="max-h-[360px] min-h-[220px] space-y-3 overflow-y-auto rounded-xl bg-card/50 p-3">
               {messages.map((m, i) => (
@@ -936,7 +945,7 @@ export function AIPanel() {
                 <input id="chiz-ai-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
               {file && <div className="mt-3 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{target === "profile" ? "Will replace profile picture" : "Will replace homepage banner"}</span><Button type="button" size="sm" onClick={applyImage} disabled={savingImage}>{savingImage ? "Saving…" : "Save to website"}</Button></div>}
-              <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">This uploads and applies your chosen image. AI-generated image transformations will need an image-generation provider connection.</p>
+              <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">This uploads and applies your chosen image. AI chat is connected to Cloudflare. Image generation is being added separately; this upload applies your chosen artwork without changing it.</p>
             </div>
 
             <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
