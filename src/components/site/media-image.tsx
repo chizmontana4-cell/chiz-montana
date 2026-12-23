@@ -3,9 +3,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 
 const MEDIA_BUCKET = "media";
-// Keep public image URL construction independent from the Supabase client.
-// The client may be created during SSR, where browser auth/session storage is unavailable.
-const SUPABASE_URL = "https://kjglxbzujtqgdkydhjfj.supabase.co";
+// Use the same configured Supabase project as uploads and public settings.
 
 export function useMediaUrl(path: string | null | undefined) {
   if (!path) return null;
