@@ -56,6 +56,10 @@ export function StudioDesignerPanel() {
   const [previewSection, setPreviewSection] = useState<"hero" | "music" | "gallery">("hero");
   useEffect(() => {
     const saved = (settings.data?.socials as any)?.studio_design;
+    try {
+      const draft = localStorage.getItem("cm-studio-design-draft");
+      if (draft) { setDesign({ ...DEFAULTS, ...JSON.parse(draft) }); return; }
+    } catch { /* ignore an invalid local draft */ }
     if (saved) setDesign({ ...DEFAULTS, ...saved });
   }, [settings.data?.id, settings.data?.socials]);
   const dirty = useMemo(() => JSON.stringify(design) !== JSON.stringify({ ...DEFAULTS, ...((settings.data?.socials as any)?.studio_design ?? {}) }), [design, settings.data?.socials]);
