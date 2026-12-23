@@ -1027,19 +1027,19 @@ export function AIPanel() {
   }
 
   return (
-    <div className={fullScreen ? "fixed inset-0 z-[100] flex min-h-0 flex-col overflow-hidden bg-background text-foreground" : "relative flex min-h-[80vh] flex-col overflow-hidden rounded-2xl bg-background text-foreground"}>
-  <header className="flex shrink-0 items-center justify-between border-b border-border/70 px-4 py-3">
-    <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary"><Sparkles className="h-5 w-5" /></div><div><p className="text-sm font-semibold">CHIZ AI</p><p className="text-[11px] text-muted-foreground">Your personal AI</p></div></div>
-    <div className="flex items-center gap-1"><Button type="button" size="icon" variant="ghost" title="New chat" onClick={startNewChat}><Plus className="h-5 w-5" /></Button><Button type="button" size="icon" variant="ghost" title="Previous chats" onClick={() => setShowHistory((open) => !open)}><MoreHorizontal className="h-5 w-5" /></Button><Button type="button" size="icon" variant="ghost" title={fullScreen ? "Exit full screen" : "Full screen"} onClick={() => setFullScreen((value) => !value)}>{fullScreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button></div>
+    <div className={fullScreen ? "fixed inset-0 z-[100] flex min-h-0 flex-col overflow-hidden bg-white text-[#202123]" : "relative flex min-h-[80vh] flex-col overflow-hidden rounded-2xl bg-white text-[#202123]"}>
+  <header className="flex shrink-0 items-center justify-between border-b border-[#e5e5e5] bg-white px-3 py-3 sm:px-5">
+    <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f1f1f1] text-[#202123]"><Sparkles className="h-5 w-5" /></div><div><p className="text-sm font-semibold text-[#202123]">CHIZ AI</p><p className="text-[11px] text-[#777]">Here to help with anything</p></div></div>
+    <div className="flex items-center gap-1 text-[#444]"><Button type="button" size="icon" variant="ghost" className="text-[#444] hover:bg-[#f2f2f2] hover:text-black" title="New chat" onClick={startNewChat}><Plus className="h-5 w-5" /></Button><Button type="button" size="icon" variant="ghost" className="text-[#444] hover:bg-[#f2f2f2] hover:text-black" title="Previous chats" onClick={() => setShowHistory((open) => !open)}><MoreHorizontal className="h-5 w-5" /></Button><Button type="button" size="icon" variant="ghost" className="text-[#444] hover:bg-[#f2f2f2] hover:text-black" title={fullScreen ? "Exit full screen" : "Full screen"} onClick={() => setFullScreen((value) => !value)}>{fullScreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button></div>
   </header>
-  {showHistory && <div className="absolute right-3 top-14 z-[120] w-72 rounded-xl border border-border bg-popover p-2 shadow-xl"><Button type="button" variant="ghost" className="w-full justify-start" onClick={startNewChat}><MessageSquarePlus className="mr-2 h-4 w-4" /> New chat</Button><p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Previous chats</p><div className="max-h-56 overflow-y-auto">{conversations.length === 0 ? <p className="px-3 py-2 text-xs text-muted-foreground">Your conversations will appear here.</p> : conversations.map((chat) => <button key={chat.id} type="button" onClick={() => continueChat(chat)} className="block w-full truncate rounded-lg px-3 py-2 text-left text-sm hover:bg-muted">{chat.title}</button>)}</div></div>}
-  <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto border-b border-border/50 px-3 py-3">
+  {showHistory && <div className="absolute right-3 top-14 z-[120] w-72 rounded-xl border border-[#e5e5e5] bg-white p-2 text-[#202123] shadow-xl"><Button type="button" variant="ghost" className="w-full justify-start" onClick={startNewChat}><MessageSquarePlus className="mr-2 h-4 w-4" /> New chat</Button><p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Previous chats</p><div className="max-h-56 overflow-y-auto">{conversations.length === 0 ? <p className="px-3 py-2 text-xs text-muted-foreground">Your conversations will appear here.</p> : conversations.map((chat) => <button key={chat.id} type="button" onClick={() => continueChat(chat)} className="block w-full truncate rounded-lg px-3 py-2 text-left text-sm text-[#333] hover:bg-[#f3f3f3]">{chat.title}</button>)}</div></div>}
+  <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto border-b border-[#eeeeee] bg-white px-3 py-2.5">
     <Button type="button" size="sm" variant={mode === "chat" ? "default" : "outline"} onClick={() => setMode("chat")}><MessageSquarePlus className="mr-1 h-4 w-4" /> Chat</Button>
     <Button type="button" size="sm" variant={mode === "plan" ? "default" : "outline"} onClick={() => setMode("plan")}><Sparkles className="mr-1 h-4 w-4" /> Plan</Button>
     <Button type="button" size="sm" variant={mode === "create" ? "default" : "outline"} onClick={() => setMode("create")}><WandSparkles className="mr-1 h-4 w-4" /> Create</Button>
     <Button type="button" size="sm" variant={mode === "build" ? "default" : "outline"} onClick={() => setMode("build")}><Hammer className="mr-1 h-4 w-4" /> Build</Button>
   </div>
-  <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-3 sm:px-6">
+  <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden bg-white px-3 sm:px-6">
   <section className="min-h-0 flex-1 overflow-y-auto px-1 py-3">
         <div className="mb-5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1057,27 +1057,29 @@ export function AIPanel() {
           </p>}
           <p className="mt-2 text-[11px] text-muted-foreground">Free browser voice mode · Microphone permission required · Best supported in Chrome on Android.</p>
         </div>
-        <div className="grid gap-4">
-          <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">{mode === "chat" ? "Chat" : mode === "plan" ? "Planning" : mode === "create" ? "Creating" : "Building"}</p>
-              <Button type="button" size="sm" variant="outline" onClick={startNewChat}><Plus className="mr-1 h-4 w-4" /> New chat</Button>
-            </div>
-            <div className="min-h-[28vh] max-h-[48vh] space-y-3 overflow-y-auto rounded-xl bg-card/50 p-4">
-              {messages.map((m, i) => (
-                <div key={i} className={m.role === "user" ? "text-right" : ""}>
-                  <div className={`inline-block max-w-[95%] whitespace-pre-wrap rounded-2xl px-3 py-2.5 text-sm ${m.role === "user" ? "bg-primary/15 text-foreground" : "border border-border/60 bg-background text-muted-foreground"}`}>
-                    {m.content}
-                  </div>
-                </div>
-              ))}
-              {busy && <p className="text-xs text-primary">CHIZ AI is thinking…</p>}
-            </div>
-            <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="mt-3 flex gap-2">
-              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder={mode === "plan" ? "What are we planning today?" : mode === "create" ? "What should we create?" : mode === "build" ? "Describe the website change you want…" : "Message CHIZ AI…"} />
-              <Button type="submit" disabled={busy || !input.trim()}><Send className="h-4 w-4" /></Button>
-            </form>
+        <div className="flex min-h-full flex-col">
+          <div className="mb-5 flex flex-col items-center justify-center px-3 pb-2 pt-7 text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#f1f1f1] text-[#202123]"><Sparkles className="h-6 w-6" /></div>
+            <h2 className="text-xl font-semibold tracking-tight text-[#202123]">{messages.some((m) => m.role === "user") ? (mode === "chat" ? "Chat with CHIZ AI" : mode === "plan" ? "Let's make a plan" : mode === "create" ? "Let's create something" : "Let's build it") : "What can I help with?"}</h2>
+            {!messages.some((m) => m.role === "user") && <p className="mt-2 max-w-md text-sm text-[#777]">Ask me anything. We can talk, plan ideas, create music content or work on your website.</p>}
           </div>
+          <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#e8e8e8] bg-white px-3 py-3 sm:px-4">
+            <div className="min-w-0"><p className="flex items-center gap-2 text-sm font-semibold text-[#202123]"><Volume2 className="h-4 w-4" /> CHIZ AI Live</p><p className="mt-1 text-xs text-[#777]">Speak naturally and hear the reply.</p>{live && <p className="mt-2 flex items-center gap-2 text-xs font-medium text-[#444]"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />{speaking ? "CHIZ AI is speaking…" : listening ? "Listening…" : busy ? "Thinking…" : "Connecting voice…"}</p>}</div>
+            <Button type="button" onClick={toggleLive} variant={live ? "destructive" : "outline"} className="shrink-0 border-[#d8d8d8] bg-white text-[#202123] hover:bg-[#f5f5f5]">{live ? <><MicOff className="mr-2 h-4 w-4" /> End Live</> : <><Mic className="mr-2 h-4 w-4" /> Start Live</>}</Button>
+          </div>
+          <div className="flex-1 space-y-5 pb-5">
+            {messages.map((m, i) => <div key={i} className={"flex items-start gap-3 " + (m.role === "user" ? "justify-end" : "justify-start")}>
+              {m.role === "assistant" && <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f1f1f1] text-[#202123]"><Sparkles className="h-4 w-4" /></div>}
+              <div className={"max-w-[88%] whitespace-pre-wrap text-[15px] leading-7 " + (m.role === "user" ? "rounded-3xl bg-[#f1f1f1] px-4 py-3 text-[#202123]" : "px-1 py-1 text-[#202123]")}>{m.content}</div>
+            </div>)}
+            {busy && <div className="flex items-center gap-3 text-sm text-[#777]"><div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f1f1f1]"><Sparkles className="h-4 w-4 text-[#444]" /></div><span>Thinking…</span></div>}
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="sticky bottom-0 mt-auto flex items-end gap-2 rounded-[26px] border border-[#d9d9d9] bg-white px-3 py-2 shadow-[0_2px_12px_rgba(0,0,0,0.06)] focus-within:border-[#aaa]">
+            <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder={mode === "plan" ? "What are we planning today?" : mode === "create" ? "What should we create?" : mode === "build" ? "Tell me what you want to change…" : "Message CHIZ AI"} className="h-11 border-0 bg-transparent px-2 text-[15px] text-[#202123] shadow-none placeholder:text-[#888] focus-visible:ring-0" />
+            <Button type="submit" disabled={busy || !input.trim()} size="icon" className="mb-0.5 h-9 w-9 shrink-0 rounded-full bg-[#202123] text-white hover:bg-[#333] disabled:bg-[#d8d8d8]"><Send className="h-4 w-4" /></Button>
+          </form>
+          <p className="pb-2 pt-2 text-center text-[10px] text-[#999]">CHIZ AI can make mistakes. Check important information.</p>
+        </div>
 
           <details className="rounded-2xl border border-border/70 bg-background/50 p-4">
             <summary className="cursor-pointer text-sm font-semibold">Website tools</summary>
