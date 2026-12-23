@@ -9,7 +9,7 @@ const SUPABASE_URL =
 
 export function useMediaUrl(path: string | null | undefined) {
   if (!path) return null;
-  if (/^https?:\\/\\//i.test(path)) return path;
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
   const safePath = path.split("/").map(encodeURIComponent).join("/");
   return `${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/${safePath}`;
 }
