@@ -656,10 +656,11 @@ export function SettingsPanel() {
     try {
       const profile = f.get("profile") as File;
       const hero = f.get("hero") as File;
-      const socials: Record<string, string> = {};
+      const socials: Record<string, unknown> = { ...((settings.socials as Record<string, unknown> | null) ?? {}) };
       for (const p of SOCIAL_PLATFORMS) {
         const v = String(f.get(`s_${p}`) ?? "").trim();
         if (v) socials[p] = v;
+        else delete socials[p];
       }
       const patch: Record<string, unknown> = {
         tagline: String(f.get("tagline") || "") || null,
