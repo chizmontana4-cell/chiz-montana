@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Play, Video as VideoIcon, ArrowRight, CalendarDays } from "lucide-react";
+import { Play, Video as VideoIcon, ArrowRight, ArrowUpRight, CalendarDays } from "lucide-react";
 import { SiteShell, useSiteSettings } from "@/components/site/site-shell";
 import { Section, SectionHeading, EmptyState } from "@/components/site/section";
 import { Reveal } from "@/components/site/reveal";
@@ -10,6 +10,18 @@ import { StreamingLinks } from "@/components/site/streaming-links";
 import { Countdown } from "@/components/site/countdown";
 import { GhostTrigger } from "@/components/site/ghost-gate";
 import { fetchTracks, fetchVideos, fetchEvents } from "@/lib/content";
+
+type AppleRelease = { trackId: number; trackName: string; artistName: string; collectionName: string; artworkUrl100: string; releaseDate: string; trackViewUrl?: string; primaryGenreName?: string; };
+async function fetchAppleReleases(): Promise<AppleRelease[]> {
+  const response = await fetch("https://itunes.apple.com/search?term=Chiz%20Montana&entity=song&limit=200&country=za", { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Music catalogue is temporarily unavailable.");
+  const payload = (await response.json()) as { results?: AppleRelease[] };
+  const seen = new Set<number>();
+  return (payload.results ?? []).filter((item) => item.artistName?.trim().toLowerCase() === "chiz montana")
+    .filter((item) => item.trackId && item.artworkUrl100 && !seen.has(item.trackId) && !!seen.add(item.trackId))
+    .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
+}
+function artwork600(url: string) { return url.replace(/\\d+x\\d+bb\\./, "600x600bb."); }
 
 const TITLE = "Chiz Montana — Official Artist Site";
 const DESC =
@@ -34,6 +46,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { data: settings } = useSiteSettings();
   const { data: tracks = [] } = useQuery({ queryKey: ["tracks"], queryFn: fetchTracks });
+  const { data: catalogue = [] } = useQuery({ queryKey: ["apple-music-catalogue", "chiz-montana"], queryFn: fetchAppleReleases, staleTime: 1000 * 60 * 60 * 6, refetchInterval: 1000 * 60 * 60 * 6, retry: 1 });
   const { data: videos = [] } = useQuery({ queryKey: ["videos"], queryFn: fetchVideos });
   const { data: events = [] } = useQuery({ queryKey: ["events"], queryFn: fetchEvents });
 
@@ -99,6 +112,38 @@ function Index() {
           </div>
         </div>
       </section>
+
+      {/* AUTO-SYNCED MUSIC CATALOGUE */}
+      {catalogue.length > 0 && (
+        <Section className="pt-0">
+          <Reveal>
+            <div className="mb-7 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.35em] text-primary">New music</p>
+                <h2 className="display mt-2 text-3xl sm:text-4xl">Latest releases</h2>
+              </div>
+              <Link to="/music" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">All music <ArrowRight className="h-3.5 w-3.5" /></Link>
+            </div>
+          </Reveal>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {catalogue.slice(0, 3).map((release, index) => (
+              <Reveal key={release.trackId} delay={index * 70}>
+                <article className="group surface overflow-hidden rounded-2xl transition-all duration-500 hover:-translate-y-1 hover:border-primary/40">
+                  <a href={release.trackViewUrl || "#"} target="_blank" rel="noreferrer" className="relative block overflow-hidden bg-black">
+                    <img src={artwork600(release.artworkUrl100)} alt={`${release.trackName} cover artwork`} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" loading={index === 0 ? "eager" : "lazy"} />
+                    <span className="absolute bottom-4 right-4 grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground"><Play className="ml-0.5 h-4 w-4 fill-current" /></span>
+                  </a>
+                  <div className="p-5">
+                    <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-primary">{new Date(release.releaseDate).getFullYear()} · {release.primaryGenreName || "Single"}</p>
+                    <h3 className="display mt-2 text-2xl leading-tight">{release.trackName}</h3>
+                    <a href={release.trackViewUrl || "#"} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Listen <ArrowUpRight className="h-3 w-3" /></a>
+                  </div>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {/* LATEST RELEASE */}
       <Section>
