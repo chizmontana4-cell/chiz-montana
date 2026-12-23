@@ -814,61 +814,143 @@ export function SecurityPanel() {
 /* ---------------- AI Assistant ---------------- */
 export function AIPanel() {
   const ask = useServerFn(askAssistant);
-  const [messages, setMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+  const qc = useQueryClient();
+  const { data: settings } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings });
+  const [messages, setMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([
+    { role: "assistant", content: "Hey Chiz 👋 I'm your website assistant. I can help plan changes, update your artist images, and work with your website settings. Choose a picture target below to upload a new profile photo or banner." },
+  ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [target, setTarget] = useState<"profile" | "banner">("profile");
+  const [file, setFile] = useState<File | null>(null);
+  const [savingImage, setSavingImage] = useState(false);
+  const [tagline, setTagline] = useState("");
+  const [biography, setBiography] = useState("");
+  const [savingText, setSavingText] = useState(false);
+
+  useEffect(() => {
+    setTagline(settings?.tagline ?? "");
+    setBiography(settings?.biography ?? "");
+  }, [settings?.id, settings?.tagline, settings?.biography]);
 
   async function send(prompt?: string) {
     const text = (prompt ?? input).trim();
-    if (!text) return;
+    if (!text || busy) return;
     const next = [...messages, { role: "user" as const, content: text }];
     setMessages(next);
     setInput("");
     setBusy(true);
     try {
-      const res = await ask({ data: { messages: next } });
-      if (res.error) {
-        toast.error(res.error);
-        setMessages([...next, { role: "assistant", content: res.error }]);
-      } else {
-        setMessages([...next, { role: "assistant", content: res.content ?? "" }]);
-      }
-    } catch {
-      toast.error("Assistant unavailable");
+      const res = await ask({ data: { messages: next.slice(-20) } });
+      setMessages([...next, { role: "assistant", content: res.error ?? res.content ?? "I couldn't create a reply. Please try again." }]);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Assistant unavailable";
+      setMessages([...next, { role: "assistant", content: message }]);
+      toast.error("CHIZ AI could not connect");
     } finally { setBusy(false); }
   }
 
+  async function applyImage() {
+    if (!file || !settings?.id) return;
+    if (!file.type.startsWith("image/")) return toast.error("Choose an image file (JPG, PNG or WebP).");
+    if (file.size > 8 * 1024 * 1024) return toast.error("Image must be smaller than 8 MB.");
+    setSavingImage(true);
+    try {
+      const path = await uploadMedia(file, "artist");
+      const column = target === "profile" ? "profile_image_url" : "hero_image_url";
+      const { error } = await supabase.from("site_settings").update({ [column]: path } as never).eq("id", settings.id);
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["site_settings"] });
+      setFile(null);
+      const picker = document.getElementById("chiz-ai-image-upload") as HTMLInputElement | null;
+      if (picker) picker.value = "";
+      toast.success(target === "profile" ? "Profile picture updated on your website." : "Banner image updated on your website.");
+      setMessages((current) => [...current, { role: "assistant", content: target === "profile" ? "Your new profile picture has been saved to the website. The original file remains in your media storage." : "Your new banner has been saved to the website. Your existing banner smoke animation remains in place." }]);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save this image.");
+    } finally { setSavingImage(false); }
+  }
+
+  async function saveArtistText() {
+    if (!settings?.id) return;
+    setSavingText(true);
+    try {
+      const { error } = await supabase.from("site_settings").update({ tagline: tagline.trim() || null, biography: biography.trim() || null }).eq("id", settings.id);
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["site_settings"] });
+      toast.success("Artist profile text saved.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save artist text.");
+    } finally { setSavingText(false); }
+  }
+
   const quick = [
-    "Write 3 Instagram captions for my new Amapiano single",
-    "Give me 20 hashtags for a drill music video",
-    "Best times to post this week for a South African audience",
-    "Draft a release announcement for Friday",
+    "Help me plan a premium black-and-gold redesign for my profile picture.",
+    "Describe a cinematic golden smoke animation for my homepage banner.",
+    "Give me ideas to make my artist website look more professional.",
   ];
 
   return (
-    <Panel title="AI Assistant" description="Captions, hashtags, titles, posting times, announcements and fan replies.">
-      <div className="flex flex-wrap gap-2">
-        {quick.map((q) => (
-          <button key={q} type="button" onClick={() => send(q)} className="rounded-full border border-border/70 px-3 py-1.5 text-xs text-muted-foreground hover:border-primary hover:text-primary">
-            {q}
-          </button>
-        ))}
-      </div>
-      <div className="mt-5 space-y-4">
-        {messages.map((m, i) => (
-          <div key={i} className={m.role === "user" ? "text-right" : ""}>
-            <div className={`inline-block max-w-[90%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm ${m.role === "user" ? "bg-primary/15 text-foreground" : "border border-border/60 bg-card/60 text-muted-foreground"}`}>
-              {m.content}
+    <div className="space-y-6">
+      <Panel title="CHIZ AI — Website Designer" description="Talk to your website assistant, upload new artwork, and save changes to your live site settings.">
+        <div className="mb-5 flex flex-wrap gap-2">
+          <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary">Artist workspace</span>
+          <span className="rounded-full border border-border px-3 py-1 text-[10px] uppercase tracking-widest text-muted-foreground">Protected studio access</span>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.85fr)]">
+          <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold">Chat with CHIZ AI</p>
+              <span className="text-[10px] uppercase tracking-widest text-primary">AI assistant</span>
+            </div>
+            <div className="max-h-[360px] min-h-[220px] space-y-3 overflow-y-auto rounded-xl bg-card/50 p-3">
+              {messages.map((m, i) => (
+                <div key={i} className={m.role === "user" ? "text-right" : ""}>
+                  <div className={`inline-block max-w-[95%] whitespace-pre-wrap rounded-2xl px-3 py-2.5 text-sm ${m.role === "user" ? "bg-primary/15 text-foreground" : "border border-border/60 bg-background text-muted-foreground"}`}>
+                    {m.content}
+                  </div>
+                </div>
+              ))}
+              {busy && <p className="text-xs text-primary">CHIZ AI is thinking…</p>}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {quick.map((q) => <button key={q} type="button" disabled={busy} onClick={() => send(q)} className="rounded-full border border-border px-3 py-1.5 text-left text-[11px] text-muted-foreground hover:border-primary hover:text-primary disabled:opacity-50">{q}</button>)}
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="mt-3 flex gap-2">
+              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Tell CHIZ AI what you want…" />
+              <Button type="submit" disabled={busy || !input.trim()}><Send className="h-4 w-4" /></Button>
+            </form>
+          </div>
+
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
+              <p className="text-sm font-semibold">Update artist artwork</p>
+              <p className="mt-1 text-xs text-muted-foreground">Choose where your uploaded picture should appear. Your website keeps its existing layout.</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <Button type="button" size="sm" variant={target === "profile" ? "default" : "outline"} onClick={() => setTarget("profile")}>Profile picture</Button>
+                <Button type="button" size="sm" variant={target === "banner" ? "default" : "outline"} onClick={() => setTarget("banner")}>Homepage banner</Button>
+              </div>
+              <label htmlFor="chiz-ai-image-upload" className="mt-4 flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4 text-center hover:bg-primary/10">
+                <span className="text-sm font-semibold">{file ? file.name : "Choose an image to upload"}</span>
+                <span className="mt-1 text-[11px] text-muted-foreground">JPG, PNG or WebP · max 8 MB</span>
+                <input id="chiz-ai-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              </label>
+              {file && <div className="mt-3 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{target === "profile" ? "Will replace profile picture" : "Will replace homepage banner"}</span><Button type="button" size="sm" onClick={applyImage} disabled={savingImage}>{savingImage ? "Saving…" : "Save to website"}</Button></div>}
+              <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">This uploads and applies your chosen image. AI-generated image transformations will need an image-generation provider connection.</p>
+            </div>
+
+            <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
+              <p className="text-sm font-semibold">Artist profile text</p>
+              <Label className="mt-3 block">Tagline</Label>
+              <Input value={tagline} onChange={(e) => setTagline(e.target.value)} className="mt-1" placeholder="Amapiano · Hip-Hop · Drill" />
+              <Label className="mt-3 block">Biography</Label>
+              <Textarea rows={4} value={biography} onChange={(e) => setBiography(e.target.value)} className="mt-1" placeholder="Your artist biography…" />
+              <Button type="button" className="mt-3 w-full" onClick={saveArtistText} disabled={savingText || !settings?.id}>{savingText ? "Saving…" : "Save profile text"}</Button>
             </div>
           </div>
-        ))}
-        {busy && <p className="text-sm text-muted-foreground">Thinking…</p>}
-      </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(); }} className="mt-5 flex gap-2">
-        <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask your assistant…" />
-        <Button type="submit" disabled={busy}><Send className="h-4 w-4" /></Button>
-      </form>
-    </Panel>
+        </div>
+      </Panel>
+    </div>
   );
 }
 
