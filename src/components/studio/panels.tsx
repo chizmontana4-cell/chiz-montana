@@ -820,7 +820,6 @@ export function AIPanel() {
     { role: "assistant", content: "Hey Chiz 👋 I'm your website assistant. I can help plan changes, update your artist images, and work with your website settings. Choose a picture target below to upload a new profile photo or banner." },
   ]);
   const [input, setInput] = useState("");
-  const [chatHistory, setChatHistory] = useState<{ id: string; title: string; messages: { role: "user" | "assistant"; content: string }[] }[]>([]);
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<"profile" | "banner">("profile");
   const [file, setFile] = useState<File | null>(null);
@@ -1008,12 +1007,6 @@ export function AIPanel() {
     } finally { setSavingText(false); }
   }
 
-  const quick = [
-    "Help me plan a premium black-and-gold redesign for my profile picture.",
-    "Describe a cinematic golden smoke animation for my homepage banner.",
-    "Give me ideas to make my artist website look more professional.",
-  ];
-
   return (
     <div className="space-y-6">
       <Panel title="CHIZ AI" description="Your personal AI. Talk, think things through, and work on your website together.">
@@ -1033,15 +1026,11 @@ export function AIPanel() {
           </p>}
           <p className="mt-2 text-[11px] text-muted-foreground">Free browser voice mode · Microphone permission required · Best supported in Chrome on Android.</p>
         </div>
-        <div className="mb-5 flex flex-wrap gap-2">
-          <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary">Artist workspace</span>
-          <span className="rounded-full border border-border px-3 py-1 text-[10px] uppercase tracking-widest text-muted-foreground">Protected studio access</span>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.85fr)]">
+        <div className="grid gap-4">
           <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Chat with CHIZ AI</p>
-              <span className="text-[10px] uppercase tracking-widest text-primary">Llama 3.3 · Free daily allowance</span>
+              <p className="text-sm font-semibold">Chat</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => { setMessages([{ role: "assistant", content: "Hey Chiz 👋 What would you like to talk about?" }]); setInput(""); }}><Plus className="mr-1 h-4 w-4" /> New chat</Button>
             </div>
             <div className="min-h-[55vh] max-h-[65vh] space-y-3 overflow-y-auto rounded-xl bg-card/50 p-4">
               {messages.map((m, i) => (
@@ -1053,16 +1042,15 @@ export function AIPanel() {
               ))}
               {busy && <p className="text-xs text-primary">CHIZ AI is thinking…</p>}
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {quick.map((q) => <button key={q} type="button" disabled={busy} onClick={() => send(q)} className="rounded-full border border-border px-3 py-1.5 text-left text-[11px] text-muted-foreground hover:border-primary hover:text-primary disabled:opacity-50">{q}</button>)}
-            </div>
             <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="mt-3 flex gap-2">
               <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Message CHIZ AI…" />
               <Button type="submit" disabled={busy || !input.trim()}><Send className="h-4 w-4" /></Button>
             </form>
           </div>
 
-          <div className="space-y-4">
+          <details className="rounded-2xl border border-border/70 bg-background/50 p-4">
+            <summary className="cursor-pointer text-sm font-semibold">Website tools</summary>
+            <div className="mt-4 space-y-4">
             <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
               <p className="text-sm font-semibold">Update artist artwork</p>
               <p className="mt-1 text-xs text-muted-foreground">Choose where your uploaded picture should appear. Your website keeps its existing layout.</p>
@@ -1100,7 +1088,8 @@ export function AIPanel() {
               <Textarea rows={4} value={biography} onChange={(e) => setBiography(e.target.value)} className="mt-1" placeholder="Your artist biography…" />
               <Button type="button" className="mt-3 w-full" onClick={saveArtistText} disabled={savingText || !settings?.id}>{savingText ? "Saving…" : "Save profile text"}</Button>
             </div>
-          </div>
+            </div>
+          </details>
         </div>
       </Panel>
     </div>
