@@ -1034,29 +1034,10 @@ export function AIPanel() {
   </header>
   {showHistory && <div className="absolute right-3 top-14 z-[120] w-72 rounded-xl border border-[#e5e5e5] bg-white p-2 text-[#202123] shadow-xl"><Button type="button" variant="ghost" className="w-full justify-start" onClick={startNewChat}><MessageSquarePlus className="mr-2 h-4 w-4" /> New chat</Button><p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Previous chats</p><div className="max-h-56 overflow-y-auto">{conversations.length === 0 ? <p className="px-3 py-2 text-xs text-muted-foreground">Your conversations will appear here.</p> : conversations.map((chat) => <button key={chat.id} type="button" onClick={() => continueChat(chat)} className="block w-full truncate rounded-lg px-3 py-2 text-left text-sm text-[#333] hover:bg-[#f3f3f3]">{chat.title}</button>)}</div></div>}
   <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto border-b border-[#eeeeee] bg-white px-3 py-2.5">
-    <Button type="button" size="sm" variant={mode === "chat" ? "default" : "outline"} onClick={() => setMode("chat")}><MessageSquarePlus className="mr-1 h-4 w-4" /> Chat</Button>
-    <Button type="button" size="sm" variant={mode === "plan" ? "default" : "outline"} onClick={() => setMode("plan")}><Sparkles className="mr-1 h-4 w-4" /> Plan</Button>
-    <Button type="button" size="sm" variant={mode === "create" ? "default" : "outline"} onClick={() => setMode("create")}><WandSparkles className="mr-1 h-4 w-4" /> Create</Button>
-    <Button type="button" size="sm" variant={mode === "build" ? "default" : "outline"} onClick={() => setMode("build")}><Hammer className="mr-1 h-4 w-4" /> Build</Button>
+    {([["chat","Chat",MessageSquarePlus],["plan","Plan",Sparkles],["create","Create",WandSparkles],["build","Build",Hammer]] as const).map(([key,label,Icon]) => <button key={key} type="button" onClick={() => setMode(key)} className={"inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition " + (mode === key ? "bg-[#202123] text-white" : "bg-white text-[#555] hover:bg-[#f3f3f3]")}><Icon className="h-3.5 w-3.5" />{label}</button>)}
   </div>
   <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col overflow-hidden bg-white px-3 sm:px-6">
   <section className="min-h-0 flex-1 overflow-y-auto px-1 py-3">
-        <div className="mb-5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="flex items-center gap-2 text-sm font-semibold"><Volume2 className="h-4 w-4 text-primary" /> CHIZ AI Live</p>
-              <p className="mt-1 text-xs text-muted-foreground">Talk naturally. CHIZ AI listens, replies aloud with a feminine voice when your device provides one, then listens again.</p>
-            </div>
-            <Button type="button" onClick={toggleLive} variant={live ? "destructive" : "default"} className="shrink-0">
-              {live ? <><MicOff className="mr-2 h-4 w-4" /> End Live</> : <><Mic className="mr-2 h-4 w-4" /> Start Live</>}
-            </Button>
-          </div>
-          {live && <p className="mt-3 flex items-center gap-2 text-xs font-medium text-primary">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
-            {speaking ? "CHIZ AI is speaking…" : listening ? "Listening — speak now…" : busy ? "Thinking…" : "Connecting voice…"}
-          </p>}
-          <p className="mt-2 text-[11px] text-muted-foreground">Free browser voice mode · Microphone permission required · Best supported in Chrome on Android.</p>
-        </div>
         <div className="flex min-h-full flex-col">
           <div className="mb-5 flex flex-col items-center justify-center px-3 pb-2 pt-7 text-center">
             <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#f1f1f1] text-[#202123]"><Sparkles className="h-6 w-6" /></div>
