@@ -71,6 +71,9 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   const { data: settings } = useSiteSettings();
+  const visualEffects = (settings?.socials as any)?.visual_effects ?? {};
+  const smokeOpacity = Math.min(1, Math.max(0, Number(visualEffects.smokeOpacity ?? 0.72)));
+  const smokeBlur = Math.min(80, Math.max(8, Number(visualEffects.smokeBlur ?? 42)));
   const { data: tracks = [] } = useQuery({ queryKey: ["tracks"], queryFn: fetchTracks });
   const { data: catalogue = [] } = useQuery({ queryKey: ["apple-music-catalogue", "chiz-montana"], queryFn: fetchAppleReleases, staleTime: 1000 * 60 * 60 * 6, refetchInterval: 1000 * 60 * 60 * 6, retry: 1 });
   const { data: videos = [] } = useQuery({ queryKey: ["videos"], queryFn: fetchVideos });
@@ -86,7 +89,7 @@ function Index() {
       {/* ORIGINAL FULL-WIDTH HERO LAYOUT — visual effects only */}
       <section className="hero-bg relative flex min-h-[100svh] items-center overflow-hidden">
         <MediaImage path={settings?.hero_image_url} alt="Chiz Montana homepage banner" className="absolute inset-0 h-full w-full scale-105 object-cover opacity-85" />
-        <div aria-hidden="true" className="hero-smoke-layer pointer-events-none absolute inset-0 overflow-hidden">
+        <div aria-hidden="true" className="hero-smoke-layer pointer-events-none absolute inset-0 overflow-hidden" style={{ opacity: smokeOpacity, filter: `blur(${Math.max(0, smokeBlur - 42)}px)` }}>
           <span className="hero-smoke hero-smoke-one" />
           <span className="hero-smoke hero-smoke-two" />
           <span className="hero-smoke hero-smoke-three" />
