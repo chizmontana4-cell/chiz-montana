@@ -16,26 +16,36 @@ const DESC = "Stream singles, albums and featured releases from Chiz Montana acr
 const SPOTIFY_ARTIST_URL = "https://open.spotify.com/artist/2cnOIu9Pr4zrYBihe8El8k";
 type AppleRelease = { trackId: number; trackName: string; artistName: string; collectionName: string; artworkUrl100: string; releaseDate: string; trackViewUrl?: string; previewUrl?: string; primaryGenreName?: string; };
 async function fetchAppleReleases(): Promise<AppleRelease[]> {
-  // Search the artist catalogue AND each known release title separately.
-  // Apple's artist-wide search can omit older releases from its first 200 results.
-  const terms = ["Chiz Montana", "Mother and Preyer Chiz Montana", "Ngithi We bawo Chiz Montana"];
-  const responses = await Promise.all(terms.map(async (term) => {
+  // Search the full artist catalogue and known titles across major storefronts.
+  // Apple search results vary by country, so do not limit discovery to South Africa.
+  const terms = ["Chiz Montana", "Mother and Preyer", "Mother and Preyer Chiz Montana", "Ngithi We bawo Chiz Montana"];
+  const countries = ["za", "us", "gb", "au"];
+  const requests = terms.flatMap((term) => countries.map(async (country) => {
     const url = new URL("https://itunes.apple.com/search");
     url.searchParams.set("term", term);
     url.searchParams.set("entity", "song");
-    url.searchParams.set("limit", "100");
-    url.searchParams.set("country", "za");
-    const response = await fetch(url.toString(), { headers: { Accept: "application/json" } });
-    if (!response.ok) return [];
-    const payload = (await response.json()) as { results?: AppleRelease[] };
-    return payload.results ?? [];
+    url.searchParams.set("limit", "200");
+    url.searchParams.set("country", country);
+    try {
+      const response = await fetch(url.toString(), { headers: { Accept: "application/json" } });
+      if (!response.ok) return [];
+      const payload = (await response.json()) as { results?: AppleRelease[] };
+      return payload.results ?? [];
+    } catch {
+      return [];
+    }
   }));
-  const seen = new Set<number>();
-  return responses.flat().filter((item) => item.artistName?.trim().toLowerCase() === "chiz montana")
-    .filter((item) => item.trackId && item.artworkUrl100 && !seen.has(item.trackId) && !!seen.add(item.trackId))
-    .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
-}
-function artwork600(url: string) { return url.replace(/\d+x\d+bb\./, "600x600bb."); }
+  const responses = await Promise.all(requests);
+  const unique = new Map<string, AppleRelease>();
+  for (const item of responses.flat()) {
+    if (item.artistName?.trim().toLowerCase() !== "chiz montana" || !item.trackId || !item.artworkUrl100) continue;
+    const key = `${item.artistName.trim().toLowerCase()}::${item.trackName.trim().toLowerCase().replace(/\\s*\\(original\\)\\s*/g, "").replace(/[^a-z0-9]+/g, " ").trim()}`;
+    const existing = unique.get(key);
+    // Keep the first valid result unless this one has a larger artwork URL.
+    if (!existing || (item.artworkUrl100.match(/(\\d+)x\\d+/)?.[1] ?? "0") > (existing.artworkUrl100.match(/(\\d+)x\\d+/)?.[1] ?? "0")) unique.set(key, item);
+  }
+  return [...unique.values()].sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
+}function artwork600(url: string) { return url.replace(/\d+x\d+bb\./, "600x600bb."); }
 function getReleaseLinks(title: string, tracks: Awaited<ReturnType<typeof fetchTracks>>) {
   const match = tracks.find((track) => track.title.trim().toLowerCase() === title.trim().toLowerCase());
   return match?.streaming_links ?? {};
