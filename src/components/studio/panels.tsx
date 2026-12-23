@@ -1039,7 +1039,7 @@ export function AIPanel() {
     <Button type="button" size="sm" variant={mode === "build" ? "default" : "outline"} onClick={() => setMode("build")}><Hammer className="mr-1 h-4 w-4" /> Build</Button>
   </div>
   <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-3 sm:px-6">
-  <Panel title="CHIZ AI" description="Talk, plan, create and work on your website together.">
+  <section className="min-h-0 flex-1 overflow-y-auto px-1 py-3">
         <div className="mb-5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
@@ -1121,7 +1121,7 @@ export function AIPanel() {
             </div>
           </details>
         </div>
-      </Panel>
+      </section>
   </div>
 </div>
   );
