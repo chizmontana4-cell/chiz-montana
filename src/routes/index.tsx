@@ -13,15 +13,26 @@ import { fetchTracks, fetchVideos, fetchEvents } from "@/lib/content";
 
 type AppleRelease = { trackId: number; trackName: string; artistName: string; collectionName: string; artworkUrl100: string; releaseDate: string; trackViewUrl?: string; primaryGenreName?: string; };
 async function fetchAppleReleases(): Promise<AppleRelease[]> {
-  const response = await fetch("https://itunes.apple.com/search?term=Chiz%20Montana&entity=song&limit=200&country=za", { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error("Music catalogue is temporarily unavailable.");
-  const payload = (await response.json()) as { results?: AppleRelease[] };
+  // Search the artist catalogue AND each known release title separately.
+  // Apple's artist-wide search can omit older releases from its first 200 results.
+  const terms = ["Chiz Montana", "Mother and Preyer Chiz Montana", "Ngithi We bawo Chiz Montana"];
+  const responses = await Promise.all(terms.map(async (term) => {
+    const url = new URL("https://itunes.apple.com/search");
+    url.searchParams.set("term", term);
+    url.searchParams.set("entity", "song");
+    url.searchParams.set("limit", "100");
+    url.searchParams.set("country", "za");
+    const response = await fetch(url.toString(), { headers: { Accept: "application/json" } });
+    if (!response.ok) return [];
+    const payload = (await response.json()) as { results?: AppleRelease[] };
+    return payload.results ?? [];
+  }));
   const seen = new Set<number>();
-  return (payload.results ?? []).filter((item) => item.artistName?.trim().toLowerCase() === "chiz montana")
+  return responses.flat().filter((item) => item.artistName?.trim().toLowerCase() === "chiz montana")
     .filter((item) => item.trackId && item.artworkUrl100 && !seen.has(item.trackId) && !!seen.add(item.trackId))
     .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
 }
-function artwork600(url: string) { return url.replace(/\d+x\d+bb\./, "600x600bb."); }
+function artwork600(url: string) { return url.replace(/\\d+x\\d+bb\\./, "600x600bb."); }
 
 const TITLE = "Chiz Montana — Official Artist Site";
 const DESC =
@@ -180,7 +191,7 @@ function Index() {
             <div className="surface grid gap-6 rounded-2xl p-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:p-7">
               <img src={artwork600(catalogue[0].artworkUrl100)} alt={`${catalogue[0].trackName} cover artwork`} className="aspect-square w-full rounded-xl object-cover" />
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-primary">Official catalogue · ${new Date(catalogue[0].releaseDate).getFullYear()}</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-primary">Official catalogue · {new Date(catalogue[0].releaseDate).getFullYear()}</p>
                 <h3 className="display mt-2 text-2xl sm:text-3xl">{catalogue[0].trackName}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">Latest release by Chiz Montana.</p>
                 <a href={catalogue[0].trackViewUrl || "https://open.spotify.com/artist/2cnOIu9Pr4zrYBihe8El8k"} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-primary-foreground">Listen now <ArrowUpRight className="h-4 w-4" /></a>
