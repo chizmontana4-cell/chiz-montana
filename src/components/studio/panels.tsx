@@ -841,7 +841,10 @@ export function AIPanel() {
     setInput("");
     setBusy(true);
     try {
-      const res = await ask({ data: { messages: next.slice(-20) } });
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Please sign in again to use CHIZ AI.");
+      const res = await ask({ data: { accessToken, messages: next.slice(-20) } });
       setMessages([...next, { role: "assistant", content: res.error ?? res.content ?? "I couldn't create a reply. Please try again." }]);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Assistant unavailable";
@@ -1012,7 +1015,10 @@ function PublishDraft() {
         <Button type="button" variant="outline" disabled={busy || !caption} onClick={async () => {
           setBusy(true);
           try {
-            const res = await ask({ data: { messages: [{ role: "user", content: `Give me 20 relevant hashtags (space separated, no numbering) for this post: ${caption}` }] } });
+            const { data: sessionData } = await supabase.auth.getSession();
+            const accessToken = sessionData.session?.access_token;
+            if (!accessToken) throw new Error("Please sign in again to use CHIZ AI.");
+            const res = await ask({ data: { accessToken, messages: [{ role: "user", content: `Give me 20 relevant hashtags (space separated, no numbering) for this post: ${caption}` }] } });
             if (res.content) setHashtags(res.content);
           } finally { setBusy(false); }
         }}>Generate hashtags</Button>
