@@ -815,9 +815,6 @@ export function SecurityPanel() {
 export function AIPanel() {
   const qc = useQueryClient();
   const { data: settings } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings });
-  const [messages, setMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([
-    { role: "assistant", content: "Hey Chiz 👋 I'm your website assistant. I can help plan changes, update your artist images, and work with your website settings. Choose a picture target below to upload a new profile photo or banner." },
-  ]);
   const [input, setInput] = useState("");
   const [mode, setMode] = useState<"chat" | "plan" | "create" | "build">("chat");
   type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -921,12 +918,14 @@ export function AIPanel() {
   }
 
   useEffect(() => {
-    if (activeChatId === "new") return;
+    const firstUser = messages.find((message) => message.role === "user")?.content;
+    if (!firstUser) return;
+    const id = activeChatId === "new" ? "chat-" + Date.now() : activeChatId;
+    if (id !== activeChatId) setActiveChatId(id);
     setConversations((current) => {
-      const previous = current.find((chat) => chat.id === activeChatId);
-      const firstUser = messages.find((message) => message.role === "user")?.content;
-      const next: SavedChat = { id: activeChatId, title: previous?.title ?? (firstUser ? firstUser.slice(0, 42) : "New chat"), updatedAt: Date.now(), messages };
-      return [next, ...current.filter((chat) => chat.id !== activeChatId)].slice(0, 30);
+      const previous = current.find((chat) => chat.id === id);
+      const next: SavedChat = { id, title: previous?.title ?? firstUser.slice(0, 42), updatedAt: Date.now(), messages };
+      return [next, ...current.filter((chat) => chat.id !== id)].slice(0, 30);
     });
   }, [messages, activeChatId]);
   useEffect(() => { try { localStorage.setItem("chiz-ai-history", JSON.stringify(conversations)); } catch { /* local storage unavailable */ } }, [conversations]);
@@ -949,7 +948,7 @@ export function AIPanel() {
       const accessToken = sessionData.session?.access_token;
       if (!accessToken) throw new Error("Please sign in again to use CHIZ AI.");
       const res = await requestChizAI(accessToken, next.slice(-20), mode);
-      const reply = res.error ?? res.content ?? "I couldn't create a reply. Please try again.";
+      const reply = res.content ?? "I could not create a reply. Please try again.";
       setMessages([...next, { role: "assistant", content: reply }]);
       if (voiceReply) speakReply(reply);
     } catch (err) {
@@ -1063,7 +1062,7 @@ export function AIPanel() {
               <p className="text-sm font-semibold">{mode === "chat" ? "Chat" : mode === "plan" ? "Planning" : mode === "create" ? "Creating" : "Building"}</p>
               <Button type="button" size="sm" variant="outline" onClick={startNewChat}><Plus className="mr-1 h-4 w-4" /> New chat</Button>
             </div>
-            <div className="min-h-[55vh] max-h-[65vh] space-y-3 overflow-y-auto rounded-xl bg-card/50 p-4">
+            <div className="min-h-[28vh] max-h-[48vh] space-y-3 overflow-y-auto rounded-xl bg-card/50 p-4">
               {messages.map((m, i) => (
                 <div key={i} className={m.role === "user" ? "text-right" : ""}>
                   <div className={`inline-block max-w-[95%] whitespace-pre-wrap rounded-2xl px-3 py-2.5 text-sm ${m.role === "user" ? "bg-primary/15 text-foreground" : "border border-border/60 bg-background text-muted-foreground"}`}>
