@@ -633,7 +633,7 @@ export function MessagesPanel() {
 
 /* ---------------- Settings ---------------- */
 export function SettingsPanel() {
-  const { data: settings, isLoading, isError, error } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings, refetchOnMount: "always" });
+  const { data: settings, isLoading, isError, error } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings, staleTime: 60_000, refetchOnWindowFocus: false, retry: 1 });
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [savedMessage, setSavedMessage] = useState(false);
@@ -664,8 +664,8 @@ export function SettingsPanel() {
       const { data: saved, error } = await supabase.from("site_settings").update(patch as never).eq("id", settings.id).select("*").single();
       if (error) throw error;
       if (!saved) throw new Error("Supabase did not confirm that the settings were saved.");
+      // The saved row is already the authoritative fresh cache value; avoid a duplicate read.
       qc.setQueryData(["site_settings"], saved);
-      await qc.invalidateQueries({ queryKey: ["site_settings"] });
       setSavedMessage(true);
       toast.success("Settings saved successfully");
     } catch (err) {
