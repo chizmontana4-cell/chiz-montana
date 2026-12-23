@@ -60,7 +60,7 @@ function Studio() {
   useInactivityLogout(security?.inactivityMinutes ?? 20, signOut);
   const current = NAV.flatMap(g=>g.items).find(n=>n.id===tab);
   const panels: Record<string, ReactNode> = {
-    dashboard: <OverviewPanel />, designer: <StudioDesignerPanel />, templates: <StudioTemplatesPanel />,
+    dashboard: <OverviewPanel />, designer: <StudioDesignerPanel />, templates: <StudioTemplatesPanel onOpenDesigner={() => setTab("designer")} />,
     media: <StudioMediaPanel />, ai: <AIPanel />, music: <MusicPanel />, releases: <ReleasePanel />,
     videos: <VideoPanel />, gallery: <GalleryPanel />, events: <EventsPanel />, news: <NewsPanel />,
     messages: <MessagesPanel />, social: <SocialPanel />, settings: <SettingsPanel />, security: <SecurityPanel />,
