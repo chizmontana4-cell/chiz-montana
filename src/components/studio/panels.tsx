@@ -824,6 +824,9 @@ export function AIPanel() {
   const [target, setTarget] = useState<"profile" | "banner">("profile");
   const [file, setFile] = useState<File | null>(null);
   const [savingImage, setSavingImage] = useState(false);
+  const [designPrompt, setDesignPrompt] = useState("");
+  const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
   const [tagline, setTagline] = useState("");
   const [biography, setBiography] = useState("");
   const [savingText, setSavingText] = useState(false);
@@ -853,13 +856,13 @@ export function AIPanel() {
     } finally { setBusy(false); }
   }
 
-  async function applyImage() {
-    if (!file || !settings?.id) return;
-    if (!file.type.startsWith("image/")) return toast.error("Choose an image file (JPG, PNG or WebP).");
-    if (file.size > 8 * 1024 * 1024) return toast.error("Image must be smaller than 8 MB.");
+  async function applyImage(imageFile: File | null = file) {
+    if (!imageFile || !settings?.id) return;
+    if (!imageFile.type.startsWith("image/")) return toast.error("Choose an image file (JPG, PNG or WebP).");
+    if (imageFile.size > 8 * 1024 * 1024) return toast.error("Image must be smaller than 8 MB.");
     setSavingImage(true);
     try {
-      const path = await uploadMedia(file, "artist");
+      const path = await uploadMedia(imageFile, "artist");
       const column = target === "profile" ? "profile_image_url" : "hero_image_url";
       const { error } = await supabase.from("site_settings").update({ [column]: path } as never).eq("id", settings.id);
       if (error) throw error;
@@ -872,6 +875,39 @@ export function AIPanel() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save this image.");
     } finally { setSavingImage(false); }
+  }
+
+  async function generateDesign() {
+    if (!designPrompt.trim() || generating) return;
+    setGenerating(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error("Please sign in again to generate artwork.");
+      const response = await fetch("https://chiz-ai.chiz-montana.workers.dev/image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({ prompt: designPrompt.trim() }),
+      });
+      const result = await response.json() as { image?: string; error?: string };
+      if (!response.ok || !result.image) throw new Error(result.error ?? "Image generation failed.");
+      setGeneratedImage(result.image);
+      toast.success("Your new artwork design is ready.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not generate artwork.");
+    } finally { setGenerating(false); }
+  }
+
+  async function applyGeneratedDesign() {
+    if (!generatedImage) return;
+    try {
+      const blob = await (await fetch(generatedImage)).blob();
+      const generatedFile = new File([blob], `chiz-ai-${target}-design.jpg`, { type: blob.type || "image/jpeg" });
+      await applyImage(generatedFile);
+      setGeneratedImage(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not apply generated artwork.");
+    }
   }
 
   async function saveArtistText() {
@@ -939,7 +975,20 @@ export function AIPanel() {
                 <input id="chiz-ai-image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/*" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
               {file && <div className="mt-3 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{target === "profile" ? "Will replace profile picture" : "Will replace homepage banner"}</span><Button type="button" size="sm" onClick={applyImage} disabled={savingImage}>{savingImage ? "Saving…" : "Save to website"}</Button></div>}
-              <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">This uploads and applies your chosen image. AI chat is connected to Cloudflare. Image generation is being added separately; this upload applies your chosen artwork without changing it.</p>
+              <div className="mt-5 border-t border-border/70 pt-4">
+                <p className="text-sm font-semibold">Create new artwork with AI</p>
+                <p className="mt-1 text-xs text-muted-foreground">Describe a fresh design for your {target === "profile" ? "profile picture" : "homepage banner"}.</p>
+                <Textarea rows={3} value={designPrompt} onChange={(e) => setDesignPrompt(e.target.value)} className="mt-3" placeholder="Example: cinematic golden smoke, deep black background, elegant gold light, premium music artist artwork…" />
+                <Button type="button" className="mt-2 w-full" onClick={generateDesign} disabled={generating || !designPrompt.trim()}>{generating ? "Creating artwork…" : "Generate with CHIZ AI"}</Button>
+                {generatedImage && <div className="mt-3 space-y-2">
+                  <img src={generatedImage} alt="AI-generated artwork preview" className="max-h-56 w-full rounded-xl border border-border object-contain" />
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" className="flex-1" onClick={applyGeneratedDesign} disabled={savingImage}>{savingImage ? "Saving…" : `Apply to ${target === "profile" ? "profile" : "banner"}`}</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setGeneratedImage(null)}>Discard</Button>
+                  </div>
+                </div>}
+                <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">AI creates a new image from your description. It does not yet retouch your original uploaded portrait.</p>
+              </div>
             </div>
 
             <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
