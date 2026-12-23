@@ -72,12 +72,12 @@ function Index() {
   return (
     <SiteShell>
       <section className="relative isolate min-h-[88svh] overflow-hidden border-b border-border/60">
-        {heroUrl && <img src={heroUrl} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-35" />}
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_42%,rgba(208,165,74,0.16),transparent_42%),linear-gradient(90deg,rgba(8,8,8,0.98)_0%,rgba(8,8,8,0.86)_52%,rgba(8,8,8,0.68)_100%)]" />
+        {heroUrl && <img src={heroUrl} alt="Chiz Montana homepage banner" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-60" />}
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_42%,rgba(208,165,74,0.10),transparent_42%),linear-gradient(90deg,rgba(8,8,8,0.84)_0%,rgba(8,8,8,0.62)_52%,rgba(8,8,8,0.38)_100%)]" />
         <div className="mx-auto grid min-h-[88svh] max-w-7xl items-center gap-10 px-5 pb-16 pt-32 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-28">
           <div className="relative z-10 max-w-2xl">
             <div className="animate-fade flex items-center gap-4">
-              {profileUrl && <img src={profileUrl} alt="Chiz Montana artist profile" className="h-16 w-16 shrink-0 rounded-full border border-primary/50 object-cover shadow-lg" />}
+              {profileUrl && <img src={profileUrl} alt="Chiz Montana artist profile" className="h-24 w-24 shrink-0 rounded-full border-2 border-primary object-cover shadow-[0_0_35px_rgba(208,165,74,0.28)] sm:h-28 sm:w-28" />}
               <p className="inline-flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.36em] text-primary">
                 <span className="h-px w-8 bg-primary" /> {settings?.tagline || "South African recording artist"}
               </p>
