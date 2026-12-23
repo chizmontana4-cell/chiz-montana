@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Trash2, Send, Mic, MicOff, Volume2, Plus, MoreHorizontal, MessageSquarePlus, Sparkles, WandSparkles, Hammer } from "lucide-react";
+import { Trash2, Send, Mic, MicOff, Volume2, Plus, MoreHorizontal, MessageSquarePlus, Sparkles, WandSparkles, Hammer, Minimize2, Maximize2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadMedia, removeMedia } from "@/lib/media";
 import { Button } from "@/components/ui/button";
@@ -823,6 +823,7 @@ export function AIPanel() {
   const [conversations, setConversations] = useState<SavedChat[]>(() => { try { return typeof window === "undefined" ? [] : JSON.parse(localStorage.getItem("chiz-ai-history") || "[]"); } catch { return []; } });
   const [activeChatId, setActiveChatId] = useState(() => { try { return typeof window === "undefined" ? "new" : (JSON.parse(localStorage.getItem("chiz-ai-history") || "[]") as SavedChat[])[0]?.id ?? "new"; } catch { return "new"; } });
   const [showHistory, setShowHistory] = useState(false);
+  const [fullScreen, setFullScreen] = useState(true);
   const [messages, setMessages] = useState<ChatMessage[]>(() => { try { return typeof window === "undefined" ? [greeting] : ((JSON.parse(localStorage.getItem("chiz-ai-history") || "[]") as SavedChat[])[0]?.messages ?? [greeting]); } catch { return [greeting]; } });
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<"profile" | "banner">("profile");
@@ -1026,10 +1027,10 @@ export function AIPanel() {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex min-h-0 flex-col overflow-hidden bg-background text-foreground">
+    <div className={fullScreen ? "fixed inset-0 z-[100] flex min-h-0 flex-col overflow-hidden bg-background text-foreground" : "relative flex min-h-[80vh] flex-col overflow-hidden rounded-2xl bg-background text-foreground"}>
   <header className="flex shrink-0 items-center justify-between border-b border-border/70 px-4 py-3">
     <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary"><Sparkles className="h-5 w-5" /></div><div><p className="text-sm font-semibold">CHIZ AI</p><p className="text-[11px] text-muted-foreground">Your personal AI</p></div></div>
-    <div className="flex items-center gap-1"><Button type="button" size="icon" variant="ghost" title="New chat" onClick={startNewChat}><Plus className="h-5 w-5" /></Button><Button type="button" size="icon" variant="ghost" title="Previous chats" onClick={() => setShowHistory((open) => !open)}><MoreHorizontal className="h-5 w-5" /></Button></div>
+    <div className="flex items-center gap-1"><Button type="button" size="icon" variant="ghost" title="New chat" onClick={startNewChat}><Plus className="h-5 w-5" /></Button><Button type="button" size="icon" variant="ghost" title="Previous chats" onClick={() => setShowHistory((open) => !open)}><MoreHorizontal className="h-5 w-5" /></Button><Button type="button" size="icon" variant="ghost" title={fullScreen ? "Exit full screen" : "Full screen"} onClick={() => setFullScreen((value) => !value)}>{fullScreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button></div>
   </header>
   {showHistory && <div className="absolute right-3 top-14 z-[120] w-72 rounded-xl border border-border bg-popover p-2 shadow-xl"><Button type="button" variant="ghost" className="w-full justify-start" onClick={startNewChat}><MessageSquarePlus className="mr-2 h-4 w-4" /> New chat</Button><p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Previous chats</p><div className="max-h-56 overflow-y-auto">{conversations.length === 0 ? <p className="px-3 py-2 text-xs text-muted-foreground">Your conversations will appear here.</p> : conversations.map((chat) => <button key={chat.id} type="button" onClick={() => continueChat(chat)} className="block w-full truncate rounded-lg px-3 py-2 text-left text-sm hover:bg-muted">{chat.title}</button>)}</div></div>}
   <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto border-b border-border/50 px-3 py-3">
