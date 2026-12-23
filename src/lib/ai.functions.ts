@@ -8,7 +8,7 @@ const SYSTEM_PROMPT =
   "You are the private AI manager for Chiz Montana, a South African Amapiano, Hip-Hop and Drill artist. Help with captions, hashtags, song titles, posting ideas, announcements, release planning, fan replies and website copy. Be practical, concise and natural. When useful, use South African English and light isiXhosa, but do not invent facts about the artist.";
 
 async function askGemini(messages: ChatMessage[], apiKey: string) {
-  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
   const response = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
