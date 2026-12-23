@@ -1104,7 +1104,6 @@ export function AIPanel() {
             </div>
             </div>
           </details>
-        </div>
       </section>
   </div>
 </div>
