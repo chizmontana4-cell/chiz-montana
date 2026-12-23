@@ -11,7 +11,7 @@ import { Countdown } from "@/components/site/countdown";
 import { GhostTrigger } from "@/components/site/ghost-gate";
 import { fetchTracks, fetchVideos, fetchEvents } from "@/lib/content";
 
-type AppleRelease = { trackId: number; trackName: string; artistName: string; collectionName: string; artworkUrl100: string; releaseDate: string; trackViewUrl?: string; primaryGenreName?: string; };
+type AppleRelease = { trackId: number; trackName: string; artistName: string; collectionName: string; artworkUrl100: string; releaseDate: string; trackViewUrl?: string; previewUrl?: string; primaryGenreName?: string; };
 async function fetchAppleReleases(): Promise<AppleRelease[]> {
   // Search the artist catalogue AND each known release title separately.
   // Apple's artist-wide search can omit older releases from its first 200 results.
@@ -140,14 +140,14 @@ function Index() {
             {catalogue.slice(0, 3).map((release, index) => (
               <Reveal key={release.trackId} delay={index * 70}>
                 <article className="group surface overflow-hidden rounded-2xl transition-all duration-500 hover:-translate-y-1 hover:border-primary/40">
-                  <a href={release.trackViewUrl || "#"} target="_blank" rel="noreferrer" className="relative block overflow-hidden bg-black">
+                  <div className="relative block overflow-hidden bg-black">
                     <img src={artwork600(release.artworkUrl100)} alt={`${release.trackName} cover artwork`} className="aspect-square w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" loading={index === 0 ? "eager" : "lazy"} />
-                    <span className="absolute bottom-4 right-4 grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-foreground"><Play className="ml-0.5 h-4 w-4 fill-current" /></span>
-                  </a>
+                  </div>
                   <div className="p-5">
                     <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-primary">{new Date(release.releaseDate).getFullYear()} · {release.primaryGenreName || "Single"}</p>
                     <h3 className="display mt-2 text-2xl leading-tight">{release.trackName}</h3>
-                    <a href={release.trackViewUrl || "#"} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Listen <ArrowUpRight className="h-3 w-3" /></a>
+                    <AudioPlayer className="mt-4" path={null} src={release.previewUrl} title={release.trackName} subtitle="15-second preview · plays here" />
+                    <StreamingLinks searchTerm={`${release.trackName} Chiz Montana`} links={release.trackViewUrl ? { apple_music: release.trackViewUrl } : {}} />
                   </div>
                 </article>
               </Reveal>
