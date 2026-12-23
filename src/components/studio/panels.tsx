@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Trash2, Send, Mic, MicOff, Volume2, Plus } from "lucide-react";
+import { Trash2, Send, Mic, MicOff, Volume2, Plus, MoreHorizontal, MessageSquarePlus, Sparkles, WandSparkles, Hammer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadMedia, removeMedia } from "@/lib/media";
 import { Button } from "@/components/ui/button";
@@ -820,6 +820,13 @@ export function AIPanel() {
   ]);
   const [input, setInput] = useState("");
   const [mode, setMode] = useState<"chat" | "plan" | "create" | "build">("chat");
+  type ChatMessage = { role: "user" | "assistant"; content: string };
+  type SavedChat = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
+  const greeting: ChatMessage = { role: "assistant", content: "Hey Chiz 👋 What would you like to talk about?" };
+  const [conversations, setConversations] = useState<SavedChat[]>(() => { try { return typeof window === "undefined" ? [] : JSON.parse(localStorage.getItem("chiz-ai-history") || "[]"); } catch { return []; } });
+  const [activeChatId, setActiveChatId] = useState(() => { try { return typeof window === "undefined" ? "new" : (JSON.parse(localStorage.getItem("chiz-ai-history") || "[]") as SavedChat[])[0]?.id ?? "new"; } catch { return "new"; } });
+  const [showHistory, setShowHistory] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => { try { return typeof window === "undefined" ? [greeting] : ((JSON.parse(localStorage.getItem("chiz-ai-history") || "[]") as SavedChat[])[0]?.messages ?? [greeting]); } catch { return [greeting]; } });
   const [busy, setBusy] = useState(false);
   const [target, setTarget] = useState<"profile" | "banner">("profile");
   const [file, setFile] = useState<File | null>(null);
@@ -913,6 +920,18 @@ export function AIPanel() {
     startListening();
   }
 
+  useEffect(() => {
+    if (activeChatId === "new") return;
+    setConversations((current) => {
+      const previous = current.find((chat) => chat.id === activeChatId);
+      const firstUser = messages.find((message) => message.role === "user")?.content;
+      const next: SavedChat = { id: activeChatId, title: previous?.title ?? (firstUser ? firstUser.slice(0, 42) : "New chat"), updatedAt: Date.now(), messages };
+      return [next, ...current.filter((chat) => chat.id !== activeChatId)].slice(0, 30);
+    });
+  }, [messages, activeChatId]);
+  useEffect(() => { try { localStorage.setItem("chiz-ai-history", JSON.stringify(conversations)); } catch { /* local storage unavailable */ } }, [conversations]);
+  function startNewChat() { setActiveChatId("chat-" + Date.now()); setMessages([greeting]); setInput(""); setShowHistory(false); }
+  function continueChat(chat: SavedChat) { setActiveChatId(chat.id); setMessages(chat.messages); setInput(""); setShowHistory(false); }
   useEffect(() => {
     setTagline(settings?.tagline ?? "");
     setBiography(settings?.biography ?? "");
@@ -1008,8 +1027,20 @@ export function AIPanel() {
   }
 
   return (
-    <div className="space-y-6">
-      <Panel title="CHIZ AI" description="Your personal AI. Talk, think things through, and work on your website together.">
+    <div className="fixed inset-0 z-[100] flex min-h-0 flex-col overflow-hidden bg-background text-foreground">
+  <header className="flex shrink-0 items-center justify-between border-b border-border/70 px-4 py-3">
+    <div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary"><Sparkles className="h-5 w-5" /></div><div><p className="text-sm font-semibold">CHIZ AI</p><p className="text-[11px] text-muted-foreground">Your personal AI</p></div></div>
+    <div className="flex items-center gap-1"><Button type="button" size="icon" variant="ghost" title="New chat" onClick={startNewChat}><Plus className="h-5 w-5" /></Button><Button type="button" size="icon" variant="ghost" title="Previous chats" onClick={() => setShowHistory((open) => !open)}><MoreHorizontal className="h-5 w-5" /></Button></div>
+  </header>
+  {showHistory && <div className="absolute right-3 top-14 z-[120] w-72 rounded-xl border border-border bg-popover p-2 shadow-xl"><Button type="button" variant="ghost" className="w-full justify-start" onClick={startNewChat}><MessageSquarePlus className="mr-2 h-4 w-4" /> New chat</Button><p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Previous chats</p><div className="max-h-56 overflow-y-auto">{conversations.length === 0 ? <p className="px-3 py-2 text-xs text-muted-foreground">Your conversations will appear here.</p> : conversations.map((chat) => <button key={chat.id} type="button" onClick={() => continueChat(chat)} className="block w-full truncate rounded-lg px-3 py-2 text-left text-sm hover:bg-muted">{chat.title}</button>)}</div></div>}
+  <div className="flex shrink-0 items-center justify-center gap-2 overflow-x-auto border-b border-border/50 px-3 py-3">
+    <Button type="button" size="sm" variant={mode === "chat" ? "default" : "outline"} onClick={() => setMode("chat")}><MessageSquarePlus className="mr-1 h-4 w-4" /> Chat</Button>
+    <Button type="button" size="sm" variant={mode === "plan" ? "default" : "outline"} onClick={() => setMode("plan")}><Sparkles className="mr-1 h-4 w-4" /> Plan</Button>
+    <Button type="button" size="sm" variant={mode === "create" ? "default" : "outline"} onClick={() => setMode("create")}><WandSparkles className="mr-1 h-4 w-4" /> Create</Button>
+    <Button type="button" size="sm" variant={mode === "build" ? "default" : "outline"} onClick={() => setMode("build")}><Hammer className="mr-1 h-4 w-4" /> Build</Button>
+  </div>
+  <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-3 sm:px-6">
+  <Panel title="CHIZ AI" description="Talk, plan, create and work on your website together.">
         <div className="mb-5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
@@ -1029,8 +1060,8 @@ export function AIPanel() {
         <div className="grid gap-4">
           <div className="rounded-2xl border border-border/70 bg-background/50 p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold">Chat</p>
-              <Button type="button" size="sm" variant="outline" onClick={() => { setMessages([{ role: "assistant", content: "Hey Chiz 👋 What would you like to talk about?" }]); setInput(""); }}><Plus className="mr-1 h-4 w-4" /> New chat</Button>
+              <p className="text-sm font-semibold">{mode === "chat" ? "Chat" : mode === "plan" ? "Planning" : mode === "create" ? "Creating" : "Building"}</p>
+              <Button type="button" size="sm" variant="outline" onClick={startNewChat}><Plus className="mr-1 h-4 w-4" /> New chat</Button>
             </div>
             <div className="min-h-[55vh] max-h-[65vh] space-y-3 overflow-y-auto rounded-xl bg-card/50 p-4">
               {messages.map((m, i) => (
@@ -1043,7 +1074,7 @@ export function AIPanel() {
               {busy && <p className="text-xs text-primary">CHIZ AI is thinking…</p>}
             </div>
             <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="mt-3 flex gap-2">
-              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Message CHIZ AI…" />
+              <Input value={input} onChange={(e) => setInput(e.target.value)} placeholder={mode === "plan" ? "What are we planning today?" : mode === "create" ? "What should we create?" : mode === "build" ? "Describe the website change you want…" : "Message CHIZ AI…"} />
               <Button type="submit" disabled={busy || !input.trim()}><Send className="h-4 w-4" /></Button>
             </form>
           </div>
@@ -1092,7 +1123,8 @@ export function AIPanel() {
           </details>
         </div>
       </Panel>
-    </div>
+  </div>
+</div>
   );
 }
 
