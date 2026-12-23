@@ -1,19 +1,15 @@
-import { useEffect, useState } from "react";
-import { resolveUrl } from "@/lib/content";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+
+const MEDIA_BUCKET = "media";
+// Use the same configured Supabase project as uploads and public settings.
 
 export function useMediaUrl(path: string | null | undefined) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    resolveUrl(path).then((u) => {
-      if (alive) setUrl(u);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [path]);
-  return url;
+  if (!path) return null;
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+  return data.publicUrl || null;
 }
 
 export function MediaImage({
@@ -28,12 +24,13 @@ export function MediaImage({
   fallback?: React.ReactNode;
 }) {
   const url = useMediaUrl(path);
-  if (!url) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (!url || failedUrl === url) {
     return (
       <div className={cn("flex items-center justify-center bg-secondary/60", className)}>
-        {fallback ?? <span className="text-xs uppercase tracking-widest text-muted-foreground">Chiz Montana</span>}
+        {fallback ?? null}
       </div>
     );
   }
-  return <img src={url} alt={alt} loading="lazy" className={cn("object-cover", className)} />;
+  return <img src={url} alt={alt} loading="eager" decoding="async" referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} className={cn("object-cover", className)} />;
 }

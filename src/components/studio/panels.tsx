@@ -339,7 +339,7 @@ export function VideoPanel() {
       const video_url = file && file.size ? await uploadMedia(file, "videos") : external;
       const thumbFile = f.get("thumb") as File;
       const thumbnail_url = thumbFile && thumbFile.size ? await uploadMedia(thumbFile, "thumbnails") : null;
-      const { data: created, error } = await supabase.from("videos").insert({
+      const { error } = await supabase.from("videos").insert({
         title: String(f.get("title")),
         description: String(f.get("description") || "") || null,
         video_url,
@@ -348,17 +348,13 @@ export function VideoPanel() {
         category: String(f.get("category") || "music-video"),
         is_featured: f.get("is_featured") === "on",
         preview_start: 0,
-        preview_end: null,
-      } as never).select("id, title, video_url").single();
+        // Publish the first 50 seconds immediately; the editor can adjust this later.
+        preview_end: 50,
+      } as never);
       if (error) throw error;
       e.currentTarget.reset();
       refresh(["videos", "all-videos"]);
-      if (created && !/^https?:\/\//i.test(created.video_url)) {
-        toast.success("Video uploaded privately — now cut the public preview");
-        setCutting({ id: created.id, path: created.video_url, title: created.title });
-      } else {
-        toast.success("Video link saved");
-      }
+      toast.success("Video published — it is now visible on your public website");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally { setBusy(false); }
@@ -459,11 +455,13 @@ export function GalleryPanel() {
     try {
       for (const file of files) {
         const image_url = await uploadMedia(file, "photos");
-        await supabase.from("photos").insert({
+        const { error } = await supabase.from("photos").insert({
           image_url,
           caption: String(f.get("caption") || "") || null,
           category: String(f.get("category") || "professional"),
+          is_published: true,
         } as never);
+        if (error) throw error;
       }
       toast.success("Photos uploaded");
       e.currentTarget.reset();
@@ -635,9 +633,10 @@ export function MessagesPanel() {
 
 /* ---------------- Settings ---------------- */
 export function SettingsPanel() {
-  const { data: settings } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings });
-  const refresh = useRefresh();
+  const { data: settings, isLoading, isError, error } = useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings, refetchOnMount: "always" });
+  const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const [savedMessage, setSavedMessage] = useState(false);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -662,16 +661,21 @@ export function SettingsPanel() {
       };
       if (profile && profile.size) patch.profile_image_url = await uploadMedia(profile, "brand");
       if (hero && hero.size) patch.hero_image_url = await uploadMedia(hero, "brand");
-      const { error } = await supabase.from("site_settings").update(patch as never).eq("id", settings.id);
+      const { data: saved, error } = await supabase.from("site_settings").update(patch as never).eq("id", settings.id).select("*").single();
       if (error) throw error;
-      toast.success("Settings saved");
-      refresh(["site_settings"]);
+      if (!saved) throw new Error("Supabase did not confirm that the settings were saved.");
+      qc.setQueryData(["site_settings"], saved);
+      await qc.invalidateQueries({ queryKey: ["site_settings"] });
+      setSavedMessage(true);
+      toast.success("Settings saved successfully");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Save failed");
     } finally { setSaving(false); }
   }
 
-  if (!settings) return <Panel title="Website settings"><p className="text-sm text-muted-foreground">Loading…</p></Panel>;
+  if (isLoading) return <Panel title="Website settings"><p className="text-sm text-muted-foreground">Loading settings…</p></Panel>;
+  if (isError) return <Panel title="Website settings"><p className="text-sm text-destructive">{error instanceof Error ? error.message : "Could not load website settings."}</p></Panel>;
+  if (!settings) return <Panel title="Website settings"><p className="text-sm text-muted-foreground">No website settings record was found.</p></Panel>;
 
   return (
     <Panel title="Website settings" description="Branding, biography and social links shown on the public site.">
@@ -691,7 +695,7 @@ export function SettingsPanel() {
             </div>
           ))}
         </div>
-        <div className="md:col-span-2"><Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save settings"}</Button></div>
+        <div className="md:col-span-2 space-y-2"><Button type="submit" disabled={saving}>{saving ? "Saving..." : "Save settings"}</Button>{savedMessage && <p role="status" className="text-sm font-medium text-emerald-500">✓ Settings saved successfully. Your public website will use these saved changes.</p>}</div>
       </form>
     </Panel>
   );
@@ -719,8 +723,8 @@ export function SecurityPanel() {
       });
       if (!res.ok) toast.error("Could not update security");
       else { toast.success("Security updated"); state.refetch(); }
-    } catch {
-      toast.error("Could not update security");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update security");
     } finally { setBusy(false); }
   }
 
@@ -823,8 +827,12 @@ export function AIPanel() {
     setBusy(true);
     try {
       const res = await ask({ data: { messages: next } });
-      if (res.error) toast.error(res.error);
-      else setMessages([...next, { role: "assistant", content: res.content ?? "" }]);
+      if (res.error) {
+        toast.error(res.error);
+        setMessages([...next, { role: "assistant", content: res.error }]);
+      } else {
+        setMessages([...next, { role: "assistant", content: res.content ?? "" }]);
+      }
     } catch {
       toast.error("Assistant unavailable");
     } finally { setBusy(false); }
