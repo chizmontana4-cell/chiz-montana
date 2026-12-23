@@ -2,6 +2,79 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+const SYSTEM_PROMPT =
+  "You are the private AI manager for Chiz Montana, a South African Amapiano, Hip-Hop and Drill artist. Help with captions, hashtags, song titles, posting ideas, announcements, release planning, fan replies and website copy. Be practical, concise and natural. When useful, use South African English and light isiXhosa, but do not invent facts about the artist.";
+
+async function askGemini(messages: ChatMessage[], apiKey: string) {
+  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: messages.map((message) => ({
+          role: message.role === "assistant" ? "model" : "user",
+          parts: [{ text: message.content }],
+        })),
+        generationConfig: { temperature: 0.8, maxOutputTokens: 1200 },
+      }),
+    },
+  );
+
+  const payload = (await response.json().catch(() => null)) as
+    | {
+        error?: { message?: string };
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      }
+    | null;
+
+  if (!response.ok) {
+    if (response.status === 429) return { error: "Gemini free quota or rate limit reached. Please try again later." };
+    if (response.status === 403) return { error: "Google rejected this Gemini API project. Check that your AI Studio project has Gemini API access on its free tier." };
+    if (response.status === 503) return { error: "Gemini is busy right now. Please try again in a moment." };
+    return { error: payload?.error?.message || `Gemini request failed (${response.status}).` };
+  }
+
+  const content = payload?.candidates?.[0]?.content?.parts
+    ?.map((part) => part.text || "")
+    .join("")
+    .trim();
+  return content ? { content } : { error: "Gemini returned an empty reply. Please try again." };
+}
+
+async function askCompatibleGateway(messages: ChatMessage[], key: string, useOwn: boolean) {
+  const baseUrl = useOwn
+    ? process.env.AI_BASE_URL ?? "https://api.openai.com/v1"
+    : "https://ai.gateway.lovable.dev/v1";
+  const model = process.env.AI_MODEL ?? (useOwn ? "gpt-4o-mini" : "openai/gpt-5.6-sol");
+  const response = await fetch(`${baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(useOwn ? { Authorization: `Bearer ${key}` } : { "Lovable-API-Key": key }),
+    },
+    body: JSON.stringify({
+      model,
+      ...(useOwn ? {} : { reasoning_effort: "none" }),
+      messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
+    }),
+  });
+
+  if (response.status === 429) return { error: "AI rate limit reached. Try again shortly." };
+  if (response.status === 402) return { error: "AI credits exhausted. Add credits to continue." };
+  if (!response.ok) return { error: `AI request failed (${response.status}).` };
+  const json = (await response.json()) as { choices?: { message?: { content?: string } }[] };
+  const content = json.choices?.[0]?.message?.content?.trim();
+  return content ? { content } : { error: "AI returned an empty reply. Please try again." };
+}
+
 export const askAssistant = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
@@ -20,45 +93,15 @@ export const askAssistant = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data }) => {
-    // Portable provider selection.
-    // Preferred (your own account): set AI_API_KEY, and optionally AI_BASE_URL
-    // (default https://api.openai.com/v1) and AI_MODEL.
-    // Fallback: Lovable AI Gateway while you build inside Lovable.
-    const ownKey = process.env["AI_API_KEY"];
-    const lovableKey = process.env["LOVABLE_API_KEY"];
-    const useOwn = Boolean(ownKey);
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey) return askGemini(data.messages, geminiKey);
+
+    const ownKey = process.env.AI_API_KEY;
+    const lovableKey = process.env.LOVABLE_API_KEY;
     const key = ownKey ?? lovableKey;
-    if (!key) throw new Error("AI is not configured");
+    if (key) return askCompatibleGateway(data.messages, key, Boolean(ownKey));
 
-    const baseUrl = useOwn
-      ? (process.env["AI_BASE_URL"] ?? "https://api.openai.com/v1")
-      : "https://ai.gateway.lovable.dev/v1";
-    const model = process.env["AI_MODEL"] ?? (useOwn ? "gpt-4o-mini" : "openai/gpt-5.6-sol");
-
-    const res = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(useOwn ? { Authorization: `Bearer ${key}` } : { "Lovable-API-Key": key }),
-      },
-      body: JSON.stringify({
-        model,
-        ...(useOwn ? {} : { reasoning_effort: "none" }),
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are the private AI manager for Chiz Montana, an Amapiano, Hip-Hop and Drill artist. You help with captions, hashtags, titles, best posting times, announcements, release planning, fan replies and website copy. Be concise, punchy and on-brand.",
-          },
-          ...data.messages,
-        ],
-      }),
-    });
-
-    if (res.status === 429) return { error: "Rate limit reached. Try again shortly." };
-    if (res.status === 402) return { error: "AI credits exhausted. Add credits to continue." };
-    if (!res.ok) return { error: `AI request failed (${res.status})` };
-
-    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    return { content: json.choices?.[0]?.message?.content ?? "" };
+    return {
+      error: "Gemini is not connected yet. Add your free Google AI Studio API key as the GEMINI_API_KEY secret in Cloudflare, then the assistant can reply.",
+    };
   });
