@@ -93,7 +93,7 @@ function Index() {
         </div>
         <div className="absolute inset-0 bg-gradient-to-b from-background/10 via-background/25 to-background/90" />
         <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pt-28 pb-16 sm:px-6">
-          <MediaImage path={settings?.profile_image_url} alt="Chiz Montana artist profile" className="mb-6 h-28 w-28 rounded-full border border-primary/40 object-cover shadow-2xl sm:h-36 sm:w-36" />
+          <div className="hero-profile-frame mb-7"><MediaImage path={settings?.profile_image_url} alt="Chiz Montana artist profile" className="h-32 w-32 rounded-full border-2 border-primary/80 object-cover sm:h-40 sm:w-40" /></div>
           <p className="animate-fade text-[11px] font-semibold uppercase tracking-[0.45em] text-primary">
             {settings?.tagline || "Amapiano · Hip-Hop · Drill"}
           </p>
