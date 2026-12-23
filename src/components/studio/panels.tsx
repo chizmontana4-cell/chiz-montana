@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Trash2, Send } from "lucide-react";
+import { Trash2, Send, Mic, MicOff, Volume2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadMedia, removeMedia } from "@/lib/media";
 import { Button } from "@/components/ui/button";
@@ -830,13 +830,95 @@ export function AIPanel() {
   const [tagline, setTagline] = useState("");
   const [biography, setBiography] = useState("");
   const [savingText, setSavingText] = useState(false);
+  const [live, setLive] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const recognitionRef = useRef<any>(null);
+  const liveRef = useRef(false);
+
+  useEffect(() => {
+    liveRef.current = live;
+    if (!live) {
+      recognitionRef.current?.stop?.();
+      window.speechSynthesis?.cancel?.();
+      setListening(false);
+      setSpeaking(false);
+    }
+  }, [live]);
+
+  function startListening() {
+    const speechWindow = window as any;
+    const SpeechRecognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast.error("Live voice works best in Google Chrome on Android. This browser does not support speech recognition.");
+      setLive(false);
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognition.lang = "en-ZA";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onstart = () => setListening(true);
+    recognition.onerror = (event: any) => {
+      setListening(false);
+      if (event?.error !== "no-speech" && event?.error !== "aborted") {
+        toast.error("I couldn't hear that clearly. Please try again.");
+      }
+    };
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results as ArrayLike<any>)
+        .map((result: any) => result[0]?.transcript ?? "")
+        .join(" ").trim();
+      setListening(false);
+      if (transcript) void send(transcript, true);
+    };
+    recognition.onend = () => setListening(false);
+    try { recognition.start(); } catch { setListening(false); }
+  }
+
+  function speakReply(text: string) {
+    if (!("speechSynthesis" in window)) {
+      toast.error("Voice playback is not supported in this browser.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-ZA";
+    const voices = window.speechSynthesis.getVoices();
+    const femaleVoice = voices.find((voice) => /female|woman|samantha|victoria|karen|moira|tessa|zira|google.*female/i.test(voice.name))
+      ?? voices.find((voice) => /^en(-|_)/i.test(voice.lang) && /female|samantha|victoria|karen|moira|tessa|zira/i.test(voice.name));
+    if (femaleVoice) utterance.voice = femaleVoice;
+    utterance.rate = 1;
+    utterance.pitch = 1.08;
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => {
+      setSpeaking(false);
+      if (liveRef.current) window.setTimeout(() => startListening(), 350);
+    };
+    utterance.onerror = () => {
+      setSpeaking(false);
+      if (liveRef.current) window.setTimeout(() => startListening(), 500);
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function toggleLive() {
+    if (live) {
+      setLive(false);
+      toast("CHIZ AI Live ended.");
+      return;
+    }
+    setLive(true);
+    startListening();
+  }
 
   useEffect(() => {
     setTagline(settings?.tagline ?? "");
     setBiography(settings?.biography ?? "");
   }, [settings?.id, settings?.tagline, settings?.biography]);
 
-  async function send(prompt?: string) {
+  async function send(prompt?: string, voiceReply = false) {
     const text = (prompt ?? input).trim();
     if (!text || busy) return;
     const next = [...messages, { role: "user" as const, content: text }];
@@ -848,7 +930,9 @@ export function AIPanel() {
       const accessToken = sessionData.session?.access_token;
       if (!accessToken) throw new Error("Please sign in again to use CHIZ AI.");
       const res = await ask({ data: { accessToken, messages: next.slice(-20) } });
-      setMessages([...next, { role: "assistant", content: res.error ?? res.content ?? "I couldn't create a reply. Please try again." }]);
+      const reply = res.error ?? res.content ?? "I couldn't create a reply. Please try again.";
+      setMessages([...next, { role: "assistant", content: reply }]);
+      if (voiceReply) speakReply(reply);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Assistant unavailable";
       setMessages([...next, { role: "assistant", content: message }]);
@@ -932,6 +1016,22 @@ export function AIPanel() {
   return (
     <div className="space-y-6">
       <Panel title="CHIZ AI — Website Designer" description="Powered by Cloudflare Workers AI. Chat with your website assistant and save artist profile changes.">
+        <div className="mb-5 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm font-semibold"><Volume2 className="h-4 w-4 text-primary" /> CHIZ AI Live</p>
+              <p className="mt-1 text-xs text-muted-foreground">Talk naturally. CHIZ AI listens, replies aloud with a feminine voice when your device provides one, then listens again.</p>
+            </div>
+            <Button type="button" onClick={toggleLive} variant={live ? "destructive" : "default"} className="shrink-0">
+              {live ? <><MicOff className="mr-2 h-4 w-4" /> End Live</> : <><Mic className="mr-2 h-4 w-4" /> Start Live</>}
+            </Button>
+          </div>
+          {live && <p className="mt-3 flex items-center gap-2 text-xs font-medium text-primary">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-primary" />
+            {speaking ? "CHIZ AI is speaking…" : listening ? "Listening — speak now…" : busy ? "Thinking…" : "Connecting voice…"}
+          </p>}
+          <p className="mt-2 text-[11px] text-muted-foreground">Free browser voice mode · Microphone permission required · Best supported in Chrome on Android.</p>
+        </div>
         <div className="mb-5 flex flex-wrap gap-2">
           <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-primary">Artist workspace</span>
           <span className="rounded-full border border-border px-3 py-1 text-[10px] uppercase tracking-widest text-muted-foreground">Protected studio access</span>
