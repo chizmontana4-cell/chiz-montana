@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/site/site-footer";
 import { fetchSettings } from "@/lib/content";
 
 export function useSiteSettings() {
-  return useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings, staleTime: 60_000 });
+  return useQuery({ queryKey: ["site_settings"], queryFn: fetchSettings, staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: true });
 }
 
 export function SiteShell({ children }: { children: ReactNode }) {
