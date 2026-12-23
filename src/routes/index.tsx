@@ -33,6 +33,10 @@ async function fetchAppleReleases(): Promise<AppleRelease[]> {
     .sort((a, b) => new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime());
 }
 function artwork600(url: string) { return url.replace(/\d+x\d+bb\./, "600x600bb."); }
+function getReleaseLinks(title: string, tracks: Awaited<ReturnType<typeof fetchTracks>>) {
+  const match = tracks.find((track) => track.title.trim().toLowerCase() === title.trim().toLowerCase());
+  return match?.streaming_links ?? {};
+}
 
 const TITLE = "Chiz Montana — Official Artist Site";
 const DESC =
@@ -147,7 +151,7 @@ function Index() {
                     <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-primary">{new Date(release.releaseDate).getFullYear()} · {release.primaryGenreName || "Single"}</p>
                     <h3 className="display mt-2 text-2xl leading-tight">{release.trackName}</h3>
                     <AudioPlayer className="mt-4" path={null} src={release.previewUrl} title={release.trackName} subtitle="15-second preview · plays here" />
-                    <StreamingLinks searchTerm={`${release.trackName} Chiz Montana`} links={release.trackViewUrl ? { apple_music: release.trackViewUrl } : {}} />
+                    <StreamingLinks searchTerm={`${release.trackName} Chiz Montana`} links={{ ...getReleaseLinks(release.trackName, tracks), ...(release.trackViewUrl ? { apple_music: release.trackViewUrl } : {}) }} />
                   </div>
                 </article>
               </Reveal>
