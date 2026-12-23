@@ -212,7 +212,8 @@ export async function fetchNews() {
 }
 
 export async function fetchSettings() {
-  const { data } = await supabase.from("site_settings").select("*").limit(1).maybeSingle();
+  const { data, error } = await supabase.from("site_settings").select("*").limit(1).maybeSingle();
+  if (error) throw new Error(`Could not load website settings: ${error.message}`);
   return (data ?? null) as unknown as SiteSettings | null;
 }
 
