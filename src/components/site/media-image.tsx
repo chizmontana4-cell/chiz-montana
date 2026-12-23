@@ -1,20 +1,17 @@
-import { useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const MEDIA_BUCKET = "media";
+// Keep public image URL construction independent from the Supabase client.
+// The client may be created during SSR, where browser auth/session storage is unavailable.
+const SUPABASE_URL =
+  import.meta.env.VITE_SUPABASE_URL || "https://kjglxbzujtqgdkydhjfj.supabase.co";
 
-/**
- * Public media URLs are deterministic. Resolve them synchronously so the
- * artist profile and hero never wait on an async effect before rendering.
- */
 export function useMediaUrl(path: string | null | undefined) {
-  return useMemo(() => {
-    if (!path) return null;
-    if (/^https?:\/\//i.test(path)) return path;
-    const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);
-    return data.publicUrl || null;
-  }, [path]);
+  if (!path) return null;
+  if (/^https?:\\/\\//i.test(path)) return path;
+  const safePath = path.split("/").map(encodeURIComponent).join("/");
+  return `${SUPABASE_URL}/storage/v1/object/public/${MEDIA_BUCKET}/${safePath}`;
 }
 
 export function MediaImage({
@@ -33,7 +30,7 @@ export function MediaImage({
   if (!url || failedUrl === url) {
     return (
       <div className={cn("flex items-center justify-center bg-secondary/60", className)}>
-        {fallback ?? <span className="text-xs uppercase tracking-widest text-muted-foreground">Chiz Montana</span>}
+        {fallback ?? <span className="text-xs uppercase tracking-widest text-muted-foreground">{alt || "Chiz Montana"}</span>}
       </div>
     );
   }
