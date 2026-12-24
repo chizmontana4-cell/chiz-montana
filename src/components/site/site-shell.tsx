@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SiteNav } from "@/components/site/site-nav";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -15,6 +16,33 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const surface = typeof design.surface === "string" ? design.surface : "#090909";
   const radius = Math.min(36, Math.max(0, Number(design.cardRadius ?? 18)));
   const sectionSpace = Math.min(140, Math.max(48, Number(design.sectionSpacing ?? 88)));
+  useEffect(() => {
+    const receivePreview = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== window.parent) return;
+      if (event.data?.type !== "CM_STUDIO_PREVIEW" || !event.data.design) return;
+      const d = event.data.design;
+      const root = document.querySelector<HTMLElement>("#root");
+      if (!root) return;
+      const vars: Record<string, string> = {
+        "--primary": String(d.accent ?? accent), "--accent": String(d.accent ?? accent),
+        "--background": String(d.surface ?? surface), "--card": String(d.surface ?? surface),
+        "--radius": `${Math.min(40, Math.max(0, Number(d.cardRadius ?? radius)))}px`,
+        "--studio-section-space": `${Math.min(150, Math.max(40, Number(d.sectionSpacing ?? sectionSpace))}px`,
+        "--studio-hero-height": `${Math.min(125, Math.max(55, Number(d.heroHeight ?? 92)))}vh`,
+        "--studio-hero-overlay": String(Math.min(95, Math.max(0, Number(d.heroOverlay ?? 68))) / 100),
+        "--studio-heading-scale": String(Math.min(135, Math.max(75, Number(d.headingScale ?? 100))) / 100),
+        "--studio-smoke-opacity": String(Math.min(1, Math.max(0, Number(d.smokeOpacity ?? .72)))),
+        "--studio-smoke-blur": `${Math.min(80, Math.max(8, Number(d.smokeBlur ?? 42)))}px`,
+        "--studio-content-width": `${Math.min(1440, Math.max(900, Number(d.contentWidth ?? 1152)))}px`,
+        "--studio-button-radius": `${Math.min(999, Math.max(0, Number(d.buttonRadius ?? 999)))}px`,
+        "--studio-font-style": d.fontStyle === "editorial" ? "Georgia, serif" : d.fontStyle === "classic" ? "Arial, sans-serif" : "inherit",
+      };
+      Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value));
+      root.dataset.studioPreview = "true";
+    };
+    window.addEventListener("message", receivePreview);
+    return () => window.removeEventListener("message", receivePreview);
+  }, [accent, surface, radius, sectionSpace]);
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground" style={{ "--primary": accent, "--accent": accent, "--background": surface, "--card": surface, "--radius": `${radius}px`, "--studio-section-space": `${sectionSpace}px` } as CSSProperties}>
       <SiteNav />
