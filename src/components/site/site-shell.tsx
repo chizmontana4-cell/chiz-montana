@@ -27,7 +27,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         "--primary": String(d.accent ?? accent), "--accent": String(d.accent ?? accent),
         "--background": String(d.surface ?? surface), "--card": String(d.surface ?? surface),
         "--radius": `${Math.min(40, Math.max(0, Number(d.cardRadius ?? radius)))}px`,
-        "--studio-section-space": `${Math.min(150, Math.max(40, Number(d.sectionSpacing ?? sectionSpace))}px`,
+        "--studio-section-space": `${Math.min(150, Math.max(40, Number(d.sectionSpacing ?? sectionSpace)))}px`,
         "--studio-hero-height": `${Math.min(125, Math.max(55, Number(d.heroHeight ?? 92)))}vh`,
         "--studio-hero-overlay": String(Math.min(95, Math.max(0, Number(d.heroOverlay ?? 68))) / 100),
         "--studio-heading-scale": String(Math.min(135, Math.max(75, Number(d.headingScale ?? 100))) / 100),
