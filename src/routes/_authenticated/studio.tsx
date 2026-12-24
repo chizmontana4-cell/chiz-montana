@@ -16,6 +16,7 @@ import {
   MessagesPanel, SettingsPanel, SecurityPanel, AIPanel, SocialPanel, ReleasePanel, useInactivityLogout,
 } from "@/components/studio/panels";
 import { StudioDesignerPanel, StudioTemplatesPanel, StudioMediaPanel } from "@/components/studio/workspace";
+import { StudioBuilderPanel } from "@/components/studio/visual-builder";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/studio")({
@@ -26,7 +27,8 @@ export const Route = createFileRoute("/_authenticated/studio")({
 const NAV: { group: string; items: { id: string; label: string; icon: LucideIcon; accent?: boolean }[] }[] = [
   { group: "Workspace", items: [
     { id: "dashboard", label: "Overview", icon: LayoutDashboard },
-    { id: "designer", label: "Website Designer", icon: Palette, accent: true },
+    { id: "designer", label: "Website Designer", icon: Palette },
+    { id: "builder", label: "Visual Website Builder", icon: Palette, accent: true },
     { id: "templates", label: "Templates", icon: LayoutTemplate },
     { id: "media", label: "Media Library", icon: Library },
     { id: "ai", label: "CHIZ AI", icon: Sparkles, accent: true },
@@ -61,7 +63,7 @@ function Studio() {
   useInactivityLogout(security?.inactivityMinutes ?? 20, signOut);
   const current = NAV.flatMap(g=>g.items).find(n=>n.id===tab);
   const panels: Record<string, ReactNode> = {
-    dashboard: <OverviewPanel />, designer: <StudioDesignerPanel />, templates: <StudioTemplatesPanel onOpenDesigner={() => setTab("designer")} />,
+    dashboard: <OverviewPanel />, designer: <StudioDesignerPanel />, builder: <StudioBuilderPanel />, templates: <StudioTemplatesPanel onOpenDesigner={() => setTab("designer")} />,
     media: <StudioMediaPanel />, ai: <AIPanel />, music: <MusicPanel />, releases: <ReleasePanel />,
     videos: <VideoPanel />, gallery: <GalleryPanel />, events: <EventsPanel />, news: <NewsPanel />,
     messages: <MessagesPanel />, social: <SocialPanel />, settings: <SettingsPanel />, security: <SecurityPanel />,
