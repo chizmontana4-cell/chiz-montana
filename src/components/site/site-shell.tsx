@@ -44,7 +44,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("message", receivePreview);
   }, [accent, surface, radius, sectionSpace]);
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground" style={{ "--primary": accent, "--accent": accent, "--background": surface, "--card": surface, "--radius": `${radius}px`, "--studio-section-space": `${sectionSpace}px`, "--studio-font-style": (design.fontStyle === "editorial" ? "Georgia, serif" : design.fontStyle === "classic" ? "Arial, sans-serif" : "inherit") } as CSSProperties} style={{ fontFamily: "var(--studio-font-style, inherit)" }}>
+    <div className="flex min-h-screen flex-col bg-background text-foreground" style={{ "--primary": accent, "--accent": accent, "--background": surface, "--card": surface, "--radius": `${radius}px`, "--studio-section-space": `${sectionSpace}px`, "--studio-font-style": (design.fontStyle === "editorial" ? "Georgia, serif" : design.fontStyle === "classic" ? "Arial, sans-serif" : "inherit"), fontFamily: "var(--studio-font-style, inherit)" } as CSSProperties}>
       <style>{`#root[data-studio-preview="true"] a.rounded-full, #root[data-studio-preview="true"] button.rounded-full { border-radius: var(--studio-button-radius, 999px) !important; }`}</style>
       <SiteNav />
       <main className="flex-1">{children}</main>
