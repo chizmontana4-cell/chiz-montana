@@ -116,7 +116,7 @@ export function StudioBuilderPanel() {
           </div>
           <div className="flex justify-center overflow-auto bg-[#050505] p-3 sm:p-5">
             <div className={cn("overflow-hidden bg-white transition-all duration-300",device==="mobile"?"w-[375px] max-w-full rounded-[28px] border-[5px] border-[#242424]":"w-full rounded-xl")}>
-              <iframe id="cm-live-site-preview" title="Live website design preview" src="/?cmStudioPreview=1" onLoad={()=>setFrameReady(true)} className="h-[720px] w-full border-0" />
+              <iframe id="cm-live-site-preview" title="Live website design preview" src="/?cmStudioPreview=1" onLoad={(event)=>{setFrameReady(true);event.currentTarget.contentWindow?.postMessage({type:"CM_STUDIO_PREVIEW",design},window.location.origin);}} className="h-[720px] w-full border-0" />
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-3 text-[11px] text-muted-foreground">
