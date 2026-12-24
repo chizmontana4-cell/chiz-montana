@@ -1,0 +1,29 @@
+name: Verify CM Studio changes
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit
+      - name: Build production bundle
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://kjglxbzujtqgdkydhjfj.supabase.co
+          VITE_SUPABASE_PROJECT_ID: kjglxbzujtqgdkydhjfj
+          VITE_SUPABASE_PUBLISHABLE_KEY: build-verification-placeholder
