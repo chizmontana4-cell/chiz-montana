@@ -11,7 +11,7 @@ export function Section({
   className?: string;
 }) {
   return (
-    <section id={id} className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6", className)} style={{ paddingBlock: "var(--studio-section-space, 88px)" }}>
+    <section id={id} className={cn("mx-auto w-full max-w-6xl px-4 sm:px-6", className)} style={{ paddingBlock: "var(--studio-section-space, 88px)", maxWidth: "var(--studio-content-width, 1152px)" }}>
       {children}
     </section>
   );
