@@ -44,7 +44,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("message", receivePreview);
   }, [accent, surface, radius, sectionSpace]);
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground" style={{ "--primary": accent, "--accent": accent, "--background": surface, "--card": surface, "--radius": `${radius}px`, "--studio-section-space": `${sectionSpace}px` } as CSSProperties}>
+    <div className="flex min-h-screen flex-col bg-background text-foreground" style={{ "--primary": accent, "--accent": accent, "--background": surface, "--card": surface, "--radius": `${radius}px`, "--studio-section-space": `${sectionSpace}px`, "--studio-font-style": (design.fontStyle === "editorial" ? "Georgia, serif" : design.fontStyle === "classic" ? "Arial, sans-serif" : "inherit") } as CSSProperties}>
       <SiteNav />
       <main className="flex-1">{children}</main>
       <SiteFooter settings={settings} />
