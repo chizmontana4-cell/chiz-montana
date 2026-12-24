@@ -36,6 +36,9 @@ const TEMPLATES: { id: string; name: string; description: string; design: Design
   { id: "midnight", name: "Midnight Minimal", description: "Quiet luxury, softer contrast and a clean editorial rhythm.", tag: "Minimal", design: { ...DEFAULTS, accent: "#c8c8c8", surface: "#111318", heroHeight: 82, heroOverlay: 82, sectionSpacing: 104, cardRadius: 12 } },
   { id: "stage", name: "After Dark", description: "A bold live-show atmosphere with electric amber highlights.", tag: "Bold", design: { ...DEFAULTS, accent: "#f0a33a", surface: "#100b08", heroHeight: 100, heroOverlay: 58, headingScale: 112, sectionSpacing: 72, cardRadius: 24 } },
   { id: "studio", name: "Studio Editorial", description: "A warmer, gallery-led layout for music, visuals and stories.", tag: "Editorial", design: { ...DEFAULTS, accent: "#b89a70", surface: "#171411", heroHeight: 76, heroAlign: "center", heroOverlay: 72, headingScale: 94, sectionSpacing: 112, cardRadius: 8 } },
+  { id: "neon", name: "Neon Pulse", description: "High-energy nightlife styling with vivid colour and sharper contrast.", tag: "Energetic", design: { ...DEFAULTS, accent: "#b5ff4a", surface: "#080d12", heroHeight: 104, heroOverlay: 54, headingScale: 118, sectionSpacing: 68, cardRadius: 22 } },
+  { id: "canvas", name: "Clean Canvas", description: "A spacious, calm layout that lets photography and releases lead.", tag: "Clean", design: { ...DEFAULTS, accent: "#e7e1d4", surface: "#171717", heroHeight: 88, heroOverlay: 76, headingScale: 96, sectionSpacing: 124, cardRadius: 4 } },
+  { id: "royal", name: "Royal Noir", description: "Deep charcoal, bronze highlights and a refined premium mood.", tag: "Premium", design: { ...DEFAULTS, accent: "#bd8b52", surface: "#100d0b", heroHeight: 96, heroOverlay: 70, headingScale: 108, sectionSpacing: 92, cardRadius: 14 } },
 ];
 
 function useSiteData() {
@@ -145,7 +148,7 @@ export function StudioTemplatesPanel({ onOpenDesigner }: { onOpenDesigner: () =>
   function applyTemplate() {
     const template=TEMPLATES.find(t=>t.id===selected);
     if(!template) return;
-    localStorage.setItem("cm-studio-design-draft", JSON.stringify(template.design));
+    localStorage.setItem("cm-studio-builder-draft", JSON.stringify(template.design));
     toast.success("Template loaded into your design draft. Review it before publishing.");
     onOpenDesigner();
   }
